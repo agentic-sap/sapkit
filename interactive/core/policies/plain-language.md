@@ -25,6 +25,13 @@ question. It does not decide **what** a procedure asks — see § Boundary.
 under `.sapkit/`. Field names there are a contract, and renaming them breaks
 their readers.
 
+**Does not apply to the texts printed on the generated program's own screens** —
+its title, selection-screen texts, buttons and menu entries, status names, column
+headers, and messages. Those use the standard SAP business terms practitioners
+already see on SAP screens; do not coin a new descriptive phrase for them. The
+plain explanation of what each one means belongs in chat and in the design
+document's explanatory sentences, never on the screen itself.
+
 **Core documents stay English.** Procedure, policy, persona, and knowledge text
 is written in English; the product ships to many languages and the agent renders
 into the user's language at runtime. So a user-facing passage inside a core
@@ -99,12 +106,21 @@ run will actually ask** — bundles the platform has ruled out, and bundles an
 imported document already answered, are not counted. A denominator that includes
 questions we will never ask makes the run look longer than it is.
 
+**A question about a rule starts from one concrete case**, and the rule sentence
+comes after it — *this row arrives → this line comes out → this value lands in this
+field* (the shape, not a template). The case's values are invented representative
+ones or material the user has given; never read real rows to build one.
+
 ## 6. Question format — a picker where the host has one, prose everywhere else
 
 - Where the host offers a structured question tool (Claude Code's
   `AskUserQuestion`, Codex CLI's `request_user_input`), use it. Where it does
   not, ask the same content as numbered prose. The content is identical either
   way; only the container changes.
+- **In prose, two or more questions in one message never share option labels.**
+  Each question's options carry their own labels — *1-a · 1-b* for the first,
+  *2-a · 2-b* for the second — so that a bare "2" can never be read as an answer
+  to two questions at once.
 - At most **4 questions** in one picker, and at most **4 options** per question,
   the open slot included. The recommended option is first and marked as the
   recommendation.
@@ -119,33 +135,42 @@ questions we will never ask makes the run look longer than it is.
 Honesty reservation: the structured question tool may be absent depending on the
 host's version and mode. Its absence is the prose case, not an error.
 
-## 7. Bundling — 2 to 4 related items in one message
+## 7. Bundling — up to 4 related items in one message
 
 Questions arrive in bundles: not one at a time, and not all at once.
 
-- A bundle holds **2–4 related items** and goes out as one picker call or one
-  message. Each item inside it follows § 4 and § 5.
+- A bundle holds **at most 4 related items** and goes out as one picker call or
+  one message. Each item inside it follows § 4 and § 5. When only one item is
+  left to ask, it goes out alone — never invent a question to fill a bundle.
 - **An item that already has an answer** — from an imported design document, a
-  brief, or recorded knowledge — is not asked again. It is restated with its
-  source and confirmed **inside that same bundle**, next to the open items. It
-  is a confirmation, not an extra question.
-- **Forbidden:** rolling the whole interview into one table and asking for a
-  single "approve?". That returns one word for a dozen decisions, and nothing
-  has actually said yes to anything in particular.
-- **"Just decide for me"** applies to the bundle that is currently open: fill its
-  remaining items with the recommended answers, show them, and confirm that
-  bundle once. It does not authorize the rest of the interview. A batch proposal
-  already sent under a wider reading is withdrawn.
+  brief, or recorded knowledge — is reflected without asking: it is neither
+  asked again nor restated for confirmation. Where it is shown to the user is
+  the calling procedure's business.
+- **"Just decide for me"** (or any other way of handing the rest over) hands the
+  items asked for the user's opinion — the technical-choices bundle, the
+  standard SAP alternative, and the other choices costly to undo — to the
+  model: decide each with its recommended answer, record it as
+  `Decided by: model`, and show it in "What I decided for you". What only the
+  user knows, and what always belongs to the user (package, transport, and on
+  the abapGit path the target system), are still asked: say how many of those
+  remain, then ask them, splitting into further bundles where there are more
+  than 4.
+- **Forbidden:** filling in those still-asked items yourself and asking only for
+  a single "approve?". A yes to a filled-in table is nobody's answer to any item
+  in it.
 
 ## Boundary — this policy and the procedures
 
 This policy owns **how** questions are bundled and worded: bundle size, the
 question and option limits, folding, glossing, the context line, the open slot,
-and what the user never sees.
+the case-first rule question, per-question option labels, and what the user
+never sees.
 
 Each procedure owns **what** it asks — its own slots' content, their order, how
 many there are, and its own default grouping of them into bundles. Those live in
-that procedure, and this policy neither lists nor caps them.
+that procedure, and this policy neither lists nor caps them. The criterion for
+whether a blank is asked at all, or closed without asking, has its canonical
+home in the interview-sweep procedure.
 
 ## Honesty note — what enforces this
 
