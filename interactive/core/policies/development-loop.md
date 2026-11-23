@@ -87,8 +87,9 @@ Resolution: an owner the user stated is honored without asking
   deterministically — `delegated` when the current adapter can invoke a named worker
   without user action (Claude: the bundled `sap-worker` agent), else `main` (Codex /
   Antigravity: launching a worker is a manual fresh session). `auto` does not exist
-  in Full: nothing is self-resolved silently, and the resolved value is surfaced on
-  the Phase 3.5 prompt so the user can override it in the same reply.
+  in Full: the owner is never left to case-by-case judgement. The resolved value
+  and its source are recorded at the Phase 3.5 silent run-settings step without
+  asking; an owner the user states is honored as `explicit`.
 - **Standard / Minimal** keep **`auto`** as a *request* value with its prior meaning —
   keep small, localized, low-output work in `main`; delegate when repository
   discovery, many relevant files, or verbose output would materially consume the

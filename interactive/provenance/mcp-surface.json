@@ -344,7 +344,7 @@
     },
     "claude_build": {
       "file": "adapters/claude/permissions-build.json",
-      "mechanism": "승인 뒤 「한 번에 허용」용 부분 목록 — 되돌리기 어려운 일과 실데이터는 목록 밖 → 호출별 승인 유지",
+      "mechanism": "설치 때(setup 4a) 고를 수 있는 「미리 허용」용 부분 목록 — 되돌리기 어려운 일과 실데이터는 목록 밖 → 호출별 승인 유지",
       "must_mention": [
         "GetTableContents/GetSqlQuery는 의도적으로 제외"
       ],
