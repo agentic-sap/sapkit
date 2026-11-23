@@ -253,24 +253,34 @@ equivalent allow-list file to merge. Instead point the user at the matching
 section of their adapter README: [adapters/codex/README.md](../../adapters/codex/README.md)
 or [adapters/antigravity/README.md](../../adapters/antigravity/README.md).
 
-Before asking, say what this is — in the user's language, in plain words, the way
+This is the only place sapkit offers to pre-allow its tools; the create-program
+procedure does not make this offer. Before asking, say what this is — in the
+user's language, in plain words, the way
 the [plain-language policy](../policies/plain-language.md) asks for. Do not paste the list, and do not
 name the file. Cover these elements and nothing more:
 
-- what it is: a ready-made list of the SAP tools this plugin uses
-- what changes: those tools stop asking for permission one by one
-- what it never covers: reading real table rows still asks every single time
+- what it is: a ready-made list of the SAP tools this plugin uses, and a
+  smaller list with only the tools building a program needs
+- what changes: the listed tools stop asking for permission one by one
+- what the smaller list leaves out: deleting anything, creating or releasing a
+  transport, creating a package, and running things on the system — those keep
+  asking every time
+- what neither list covers: reading real table rows still asks every single time
 - that it only adds to what the user already allowed, and removes nothing
-- that they can say no, and everything still works — it just asks more often
+- that they can choose neither, and everything still works — it just asks more
+  often
 
-Then, on a yes:
+Then ask **one question with three choices**: the full list, the smaller
+build-only list, or neither. On either list:
 
-1. Read `PLUGIN_ROOT/adapters/claude/permissions-template.json` and the project's
+1. Read the chosen list — `PLUGIN_ROOT/adapters/claude/permissions-template.json`
+   for the full one, `PLUGIN_ROOT/adapters/claude/permissions-build.json` for the
+   build-only one — and the project's
    `.claude/settings.local.json` (create the latter with an empty
    `{"permissions":{"allow":[]}}` shape if it doesn't exist yet).
 2. Count existing entries in `permissions.allow` — report this count.
-3. Merge **additively only**: append every template entry not already present
-   (skip duplicates verbatim). Never delete, replace, or reorder an existing
+3. Merge **additively only**: append every entry of the chosen list not already
+   present (skip duplicates verbatim). Never delete, replace, or reorder an existing
    entry.
 4. Count entries after the merge and report both numbers. **If the resulting
    count is lower than the starting count, stop immediately and revert** —
@@ -279,13 +289,15 @@ Then, on a yes:
    match the live tool namespace observed this session, and report that count
    as dead entries — do not delete them in this step.
 6. Note for the user: `GetTableContents` and `GetSqlQuery` are intentionally
-   absent from the template — per-call human approval on those two stays in
+   absent from both lists — per-call human approval on those two stays in
    force regardless of this merge.
 
-A smaller build-time subset of the same list also exists at
-`PLUGIN_ROOT/adapters/claude/permissions-build.json`, and sapkit offers that one
-by itself right after the user approves a design — so there is nothing extra to
-do here whichever way the user answers above.
+On **neither**, change nothing and move on.
+
+A project that finished setup before this choice existed will not meet the
+offer again on its own: re-running the setup procedure reaches this item, or
+the host permission window's "always allow" covers one tool at a time — never
+for the two real-data tools, which keep asking per call.
 
 ### 4b. SAPKIT Checker — offline (bundled, any harness)
 

@@ -183,7 +183,7 @@ t(
   '빌드 부분 목록에 Delete*·ReleaseTransport가 섞이면 → 금지 문구로 검출',
   (d, tmp) => {
     // 실물 부분 목록을 tmp로 복사해 되돌리기 어려운 도구를 섞고, 계약이 그쪽을 가리키게 한다.
-    // 원본은 건드리지 않는다. 부분 목록이 여는 것은 "승인 뒤 한 번에 허용"이라, 여기가 새면
+    // 원본은 건드리지 않는다. 부분 목록이 여는 것은 "설치 때 고르는 미리 허용"이라, 여기가 새면
     // 삭제·이송이 창 없이 지나간다 — 그래서 게이트가 정말 거부하는지를 잰다.
     const doc = JSON.parse(
       fs.readFileSync(path.join(ROOT, 'adapters', 'claude', 'permissions-build.json'), 'utf8')

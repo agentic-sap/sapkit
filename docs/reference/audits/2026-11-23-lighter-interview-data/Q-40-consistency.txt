@@ -1,0 +1,167 @@
+Q-40 — 다섯 뜻 일관성 검색 (판Q T8 · 2026-11-23 · HEAD ad37d297)
+=====================================================================
+
+질문  spec K-1: 고친 뒤 interactive/ 의 문서(.md)에 다음 다섯 뜻의 문장이 남아 있지 않은가.
+        뜻 1  확신해도 전부 묻는다
+        뜻 2  모든 칸이 사용자 확인으로 닫힌다
+        뜻 3  출처가 답한 것을 되읊어 확인받는다
+        뜻 4  승인 직후 안내 화면 / 권한 질문
+        뜻 5  설계서 전체를 채팅에 보인다
+      예외: interactive/DESIGN.md §11(판I 역사 본문 · 738~938행). 스크립트 문자열은 spec J-4(아래 끝).
+
+방법  git grep -n -i -E 로 뜻마다 영어·한국어 표현 묶음을 넓게 건 뒤(과잉 검출 쪽으로) 맞은 줄을 하나씩 읽어 판정했다.
+      정규식은 아래 [원자료] 각 머리에 그대로 있다. 맞은 줄 100줄(머리 포함) · 실제 맞음 90줄.
+      판정 셋: 새 동작(새 규칙을 말함) · 부정형(옛 동작을 하지 말라고 말함) · 무관(같은 낱말, 다른 뜻).
+
+결과  다섯 뜻 모두 「옛 동작을 현행으로 적은 문장」 0줄.
+
+판정 (DESIGN.md 밖 · 맞은 줄 전부)
+  뜻 1
+    interview-sweep.md:111      새 동작 — 「열거」를 확신과 무관하게 하라는 문장(묻기가 아님. 닫는 길은 Step ③)
+    setup.md:268                무관(안전) — 실데이터 행 읽기는 매번 묻는다(P2 건별 승인)
+  뜻 2
+    create-program.md:235       새 동작 — 「all 14 dimensions … are closed and recorded」 · 묻는 의무가 아님을 명시
+    create-program.md:714       무관(안전) — 멈춤 ④ ECC SE11 활성화 사용자 확인
+  뜻 3  (DESIGN.md 밖 28줄)
+    create-program.md:228 · 241 · 268, interview-sweep.md:38 · 45 · 406, plain-language.md:147
+                                부정형 — 「not restated for confirmation」 · 「unrestated」 · 「nothing restated item by item」
+    create-program.md:393 · 753 · 921, interview-sweep.md:25, create-object.md:146, handoff.md:45,
+    knowledge-sourcing.md:114, plain-language.md:82, sap-executor.md:26 · 50 · 135, sap-planner.md:42
+                                무관 — 「이 문서는 그 규칙을 되풀이해 적지 않는다」(문서 작법)
+    create-program.md:559       무관 — 관문 진입 조건(「every dimension and blank closed and recorded」)
+    knowledge.md:173            무관 — 지식 기록 제안이 기록할 사실 자체를 보여 준다(출처 답의 재확인 아님 · 동의형 제안)
+    setup.md:464                무관 — 재시작 사유를 쉬운 말로 전한다
+    sap-architect.md:26, modify-object.md:173, program-to-spec.md:99, release.md:10,
+    review-checklist.md:333, verify-applied.md:91
+                                무관 — 증상 재진술 · 리뷰 결과 · 범위 표기 · 리뷰어 판정 근거
+  뜻 4
+    setup.md:256 · 277          새 동작 — 「sapkit가 미리 허용을 제안하는 유일한 자리」(설치 4a) · 부분 목록 경로
+    adapters/claude/README.md:67 이하
+                                새 동작 — 부분 목록 절. 「설치 때 이 목록을 고르면 병합에 포함된다」
+    adapters/codex/README.md:244, adapters/antigravity/README.md:101
+                                새 동작 — 「설치 절차의 권한 단계에서 「미리 허용」을 고르게 하는…」
+    analyze-code.md 6줄 · analyze-cbo-obj.md 4줄 · sap-stocker.md:70
+                                무관 — 「briefing」은 보고서 형식 이름(Branch B)
+  뜻 5
+    create-program.md:460       무관 — 「설계서 전체를 사용자 언어로 쓴다」(언어 규칙)
+    create-program.md:87 · 227 · 230, development-loop.md:90, release.md:63, troubleshooting.md:175,
+    지식 3 · 페르소나 2         무관 — 「in full」(규칙 전문 적재 · Phase 0 전부 · 산출물 전부 · Full 강도 · 이송 내용 · 검증)
+
+DESIGN.md (예외 구역 판정)
+  §11 본문 751 · 764 · 769 · 772 · 776 · 816 · 836 · 837 · 873 · 879 · 883     예외(판I 역사) — §11 머리 745행이 판Q 정정을 알리고 §13-5가 대체 문장을 하나씩 든다
+  §3 227                                                                         새 동작(T7이 고침) — setup 4a의 대안 목록
+  §12-3 968                                                                      무관 — 「묻는 자리」 절 제목(HTML 사본)
+  §13 · §11 머리 745 · 1008 · 1050 · 1061 · 1066 · 1068 · 1083~1096 · 1109      새 동작 — 옛 문장을 인용하며 대체를 말함
+
+spec J-4 — 스크립트·JSON 문자열
+  git grep(승인 직후 · after approval · 한 번에 허용 · briefing · Phase 3.5) 대상 interactive/**/*.{mjs,json,js} (번들·검사기 제외)
+    맞음 1줄 — core/procedures/schemas/approval.schema.json:5
+      「a spec edit … after approval invalidates the approval」 · spec_sha256: 「mismatch requires re-approval」
+      판정: 모순 아님. 운반요청/패키지 예외(approval-gates Gate A)는 해시를 다시 계산해 승인 기록의
+      spec_sha256을 고치므로 불일치가 생기지 않는다. 스키마는 바꾸지 않는다(spec — 승인 기록 스키마 불변).
+  T6이 고친 스크립트·생성물 문자열(permissions-build.json `_comment` · mcp-surface.json `mechanism`)은 이미
+  설치 때 제안으로 바뀌어 위 검색에 걸리지 않는다.
+
+=====================================================================
+[원자료] 검색 출력 그대로
+=====================================================================
+### 뜻 1 :: whether (you are )?sure or not|even (when|if) (you are )?(sure|confident)|ask even|every one (of them )?gets asked|ask(ed)? (them )?all\b|asks? every|all of them are asked|전부 묻|다 묻
+interactive/DESIGN.md:745:> **판Q(2026-11-23 · D-176)가 이 절의 일부를 고쳤다** — 「전부 묻기」 · 승인 화면의 전문 표시 · 승인 뒤 진행 안내와
+interactive/DESIGN.md:751:건너뛸까요」를 두 번 물었고 두 번 다 거부**했다 — 14칸도, 파내기 후보도 「전부 묻기」다.
+interactive/DESIGN.md:764:(파내기)다: **지도 보여주기 → 빈자리 열거 → 전부 묻기 → 기록**.
+interactive/DESIGN.md:769:뺀다」는 조항을 달았는데, 독립 대조 리뷰가 그것이 **「전부 묻는다」를 한 단계 앞에서
+interactive/DESIGN.md:968:### 12-3. 절차마다 묻는 자리 — 문서 흐름은 처음, 개발 흐름은 끝
+interactive/DESIGN.md:1008:§11-1은 14칸을 「전부 묻는다」로 지켰다. 그때 지킨 것은 사실 두 가지가 겹쳐 있었다 — **빠짐없이 따져 본다**와
+interactive/DESIGN.md:1083:- **11-1** 「14칸도, 파내기 후보도 「전부 묻기」다」 · 「승인 전 질문을 하나도 줄이지 않았고」 · 「관련 칸 2~4개 묶음」 →
+interactive/DESIGN.md:1085:- **11-2** 「지도 보여주기 → 빈자리 열거 → **전부 묻기** → 기록」 → 「… → 네 길로 닫기 → 크기 점검 → 열거한 빈칸 전부 기록」.
+interactive/DESIGN.md:1109:다시 만나지 않는다. ⑹ 같은 소유자가 판I에서 「전부 묻기」를 두 번 택했다 — 그때는 실사용 0, 이번은 실사용 2회 뒤다.
+interactive/core/procedures/interview-sweep.md:111:answer: enumerate whether sure or not; Step ③ decides how each blank closes. A
+interactive/core/procedures/setup.md:268:- what neither list covers: reading real table rows still asks every single time
+
+### 뜻 2 :: closed by the user|user.s (own )?confirmation|every (slot|dimension|blank)[^.]{0,40}(is |are |gets )?asked|confirmed by the user|each (one|slot|dimension) (is )?asked|asked and answered|사용자 확인으로 닫
+interactive/DESIGN.md:776:멋대로 정하면 안 될 결정이 하나도 안 남았다」** — 열거한 자리 전부가 사용자 확인으로 닫혔고
+interactive/DESIGN.md:1088:  사용자 확인으로 닫혔고」 → 열거한 빈칸이 전부 세 값 중 하나로 닫혀 기록되고, 닫힌 목록의 빈칸을 모델이 닫지 않았고,
+interactive/core/procedures/create-program.md:235:Phase 1 runs as two sequential sub-phases (1A then 1B) on every invocation. What "never skip" protects is that **all 14 dimensions (8 under the Phase 1A skip rule) are closed and recorded** with their `Decided 
+interactive/core/procedures/create-program.md:714:   the helper and waits for the user's confirmation before anything depending on
+
+### 뜻 3 :: restat|state[ds]? back|stating back|read (it )?back to the user|for confirmation|confirm(ing)? the coverage|되읊|재진술
+interactive/DESIGN.md:772:종류**만 빠지고, 확신하는 자리는 추천을 붙여 묻고, 지도가 이미 말한 자리는 **확인 재진술**로
+interactive/DESIGN.md:1086:  ⑴의 「확신하는 자리는 추천을 붙여 묻고, 지도가 이미 말한 자리는 확인 재진술로 닫는다」 → 확신은 출처나 모델 결정의
+interactive/core/personas/sap-architect.md:26:    - Technical issues are traced to a root cause instead of restated as a symptom ("the report is slow")
+interactive/core/personas/sap-executor.md:26:    - Every rule in `../common/` that applies is honored (they are indexed here, not restated — see `<Shared_Conventions>`)
+interactive/core/personas/sap-executor.md:50:    **Every coding rule keeps its authoritative text in `../common/`. Do NOT reconstruct or restate those rules from memory; open the file that is referenced and follow it to the letter.**
+interactive/core/personas/sap-executor.md:135:    - **Duplicating common/ rules**: restating clean-code / naming / ALV / text-element / constant / OOP rules in implementation comments or in the spec — link to the `common/` file and apply it literally instead
+interactive/core/personas/sap-planner.md:42:    - Group questions the way ../policies/plain-language.md § Bundling says: a few related items in one message, neither one at a time nor all at once. That policy owns the shape; do not restate it here.
+interactive/core/policies/knowledge-sourcing.md:114:procedure or persona, wire it to the matching net rather than restating this
+interactive/core/policies/plain-language.md:82:words are not synonyms" — this policy does not restate that test, and a short
+interactive/core/policies/plain-language.md:147:  asked again nor restated for confirmation. Where it is shown to the user is
+interactive/core/procedures/create-object.md:146:live, and this step does not restate them.
+interactive/core/procedures/create-program.md:228:- **Build a coverage map; the document answers what it answers.** Map the document against the 14 interview dimensions (Phase 1A 1–6 + Phase 1B 1–8). A dimension it answers closes as `source` with the exact
+interactive/core/procedures/create-program.md:241:Only the dimensions their default disposition (Phase 1A/1B tables) sends to the user are asked; a source's answer closes unrestated and shows in the design document's "What was decided, and why". Asked items tr
+interactive/core/procedures/create-program.md:268:- A **`KD-` atom** is established context: the dimension it answers closes as `source` with the atom id as its Source — not re-asked, not stated back for confirmation — and shows as grounds in the design do
+interactive/core/procedures/create-program.md:393:stopping criterion. None of it is restated here, and nothing about it is optional:
+interactive/core/procedures/create-program.md:559:Once the interview and the dig-out stage close (every dimension and blank closed and recorded), Phase 2 has produced `plan.md`, and Phase 3 has produced `spec.md`, this gate MUST run before any `Create*` / `Upd
+interactive/core/procedures/create-program.md:753:  whole-package ZIP build — and this procedure does not restate any of it. Enter it as its
+interactive/core/procedures/create-program.md:921:is not restated here — go there for the round-trip bound and the repair procedure. Three
+interactive/core/procedures/handoff.md:45:gone and point at the fact, do not restate it.
+interactive/core/procedures/interview-sweep.md:25:deliberately not restated here.
+interactive/core/procedures/interview-sweep.md:38:answers closes as `source` (Step ③) — not re-asked, not restated item by item. A
+interactive/core/procedures/interview-sweep.md:45:The callers point here. Nothing below is restated item by item or waited on.
+interactive/core/procedures/interview-sweep.md:406:`model` — nothing re-asked, nothing restated item by item.
+interactive/core/procedures/knowledge.md:173:things and nothing more: the fact itself, stated back so they can see exactly
+interactive/core/procedures/modify-object.md:173:   fresh. Do not call it finished, and do not restate the internal review outcome
+interactive/core/procedures/program-to-spec.md:99:- The rendered `Where-Used` section MUST restate this scope in its header, so a reviewer knows what was (and wasn't) searched.
+interactive/core/procedures/release.md:10:End-to-end CTS (Change and Transport System) release procedure run by a single agent. The path is **Guided-P4**; Direct-P4 has no entry point. Picking the transport, validating it, and releasing it all happen attended:
+interactive/core/procedures/review-checklist.md:333:      spec's own restatement of the behaviour rather than out of the code
+interactive/core/procedures/setup.md:464:  gives rather than re-deriving them, restated in plain words.
+interactive/core/procedures/verify-applied.md:91:   restating the writer's own claim.
+
+### 뜻 4 :: briefing|right after (the )?approval|immediately after (the )?approval|after approval[^.]{0,60}(allow|permission|merge)|allow[^.]{0,30}(at once|in one go|up front)|pre-?allow|permissions-build|한 번에 허용|미리 허용|진행 안내|착수 안내
+interactive/DESIGN.md:227:    claude/permissions-build.json      ← **부분 목록**(판I · §11) — setup 4a가 전체 템플릿의
+interactive/DESIGN.md:745:> **판Q(2026-11-23 · D-176)가 이 절의 일부를 고쳤다** — 「전부 묻기」 · 승인 화면의 전문 표시 · 승인 뒤 진행 안내와
+interactive/DESIGN.md:816:실행·실데이터 2종). 진행 안내가 이 둘을 **나눠서** 말하는 것이 중요하다. 나누지 않으면
+interactive/DESIGN.md:836:승인 직후 「한 번에 허용」이 병합하는 대상은 전체 템플릿이 아니라 **부분 목록**
+interactive/DESIGN.md:837:`adapters/claude/permissions-build.json`이다. 템플릿에서 **필터로 파생**하고(손으로 유지하지
+interactive/DESIGN.md:879:**⑵ 진행 안내 (여쭙는 것은 1번 하나뿐)**
+interactive/DESIGN.md:883:> **1. 만드는 동안 쓸 도구를 한 번에 허용해 둘까요?** (예 / 아니오)
+interactive/DESIGN.md:1061:멈출 때 그 자리에서 왜 멈췄는지 말한다. 불편 ①(착수 안내가 「확인 요청 덩어리」로 읽혔다)에 대한 답이다.
+interactive/DESIGN.md:1066:§11-6의 「승인 직후 한 번에 허용」은 **설치(`setup` 4a) 때 한 번**으로 옮겼다 — 전체 템플릿 / 만들기용 부분 목록만 /
+interactive/DESIGN.md:1068:유보는 그대로다. 소유자가 처음 이 질문을 받았을 때 「미리 허용」이라는 말이 뜻 없이 들렸다 — 만드는 흐름 한가운데에
+interactive/DESIGN.md:1091:- **11-4** 진행 안내가 멈추는 자리를 미리 나눠 말한다는 서술 → 13-3(멈출 때 그 자리에서).
+interactive/DESIGN.md:1092:- **11-6** 「승인 직후 「한 번에 허용」이 병합하는 대상」 · 「두 호스트에서는 한 줄 안내」 → 13-3(설치 때 한 번 · 다른 두
+interactive/DESIGN.md:1094:- **11-8** 시연 ⑴의 「설계문서를 처음부터 끝까지 보여 드렸습니다」와 「아래 적어 드릴 일곱 자리」 · 시연 ⑵ 진행 안내
+interactive/adapters/antigravity/README.md:101:**권한**: Claude Code 어댑터에는 설치 절차의 권한 단계에서 「미리 허용」을 고르게 하는 **전체
+interactive/adapters/claude/README.md:67:### 빌드 권한 부분 목록 — `permissions-build.json`
+interactive/adapters/codex/README.md:244:Claude Code 어댑터에는 설치 절차의 권한 단계에서 「미리 허용」을 고르게 하는 **전체 템플릿과
+interactive/core/personas/sap-stocker.md:70:    Otherwise `false` (a DDIC-dominant inventory — the caller can emit a canned summary and skip dispatching a briefing). The flag is persisted into `inventory.json → logic_heavy` as well, for downstream consumer
+interactive/core/procedures/analyze-cbo-obj.md:138:**Branch B — `Logic-heavy: true` (FM / class / interface / large PROG in the inventory) · reader-facing briefing**
+interactive/core/procedures/analyze-cbo-obj.md:140:Counts on their own do not convey what the business-logic assets DO. Adopt the [sap-writer](../personas/sap-writer.md) persona and write a reader-facing briefing out of `.sapkit/cbo/<MODULE>/<PACKAGE>/inventor
+interactive/core/procedures/analyze-cbo-obj.md:150:- Do NOT read SAP again through MCP for the briefing. Work only from `inventory.json`.
+interactive/core/procedures/analyze-cbo-obj.md:161:**Failure handling (both branches)**: where the inventory walk is blocked (package missing, connection failure), surface the reason verbatim and stop — do not retry blindly. Where the Branch B briefing canno
+interactive/core/procedures/analyze-code.md:54:   - `briefing` → ≥ 1 CRITICAL OR ≥ 10 findings (a rich reader-facing report is needed)
+interactive/core/procedures/analyze-code.md:139:Read the `complexity_hint` Step 2 left behind (or, where it is missing, derive it from the severity counts: canned if `critical_count == 0 && total_findings < 10`, else briefing).
+interactive/core/procedures/analyze-code.md:145:### Branch B — rich briefing
+interactive/core/procedures/analyze-code.md:147:Fires when `complexity_hint = "briefing"`. Render the briefing wearing the [sap-writer](../personas/sap-writer.md) persona (language = the user's current conversation language; Korean by default). Feed on the Ste
+interactive/core/procedures/analyze-code.md:164:Where the briefing cannot be rendered, drop back to Branch A (canned) and note why.
+interactive/core/procedures/analyze-code.md:168:After the report is out (canned or briefing), offer:
+interactive/core/procedures/setup.md:256:This is the only place sapkit offers to pre-allow its tools; the create-program
+interactive/core/procedures/setup.md:277:   for the full one, `PLUGIN_ROOT/adapters/claude/permissions-build.json` for the
+
+### 뜻 5 :: whole (design )?document|full (design )?document|entire (design )?(document|spec)|in full\b|whole spec|not an excerpt|neither an excerpt|nor a link|전문을|전체를 채팅|처음부터 끝까지
+interactive/DESIGN.md:873:> 설계문서를 처음부터 끝까지 보여 드렸습니다. 이대로 만들까요?
+interactive/DESIGN.md:1050:**승인 화면은 앞부분 여섯 칸 + 파일 위치**다(§12-4의 「설계서 전문을 채팅에 보인다」를 고쳤다 — 두 번째 실사용에서 약 250줄이었다).
+interactive/DESIGN.md:1094:- **11-8** 시연 ⑴의 「설계문서를 처음부터 끝까지 보여 드렸습니다」와 「아래 적어 드릴 일곱 자리」 · 시연 ⑵ 진행 안내
+interactive/DESIGN.md:1096:- **12-4** 「관문은 설계서 전문을 채팅에 보이고」 · 「14칸 불변」 → 앞부분 + 파일 위치 · 14칸은 칸으로는 불변(묻는 의무만 바뀜).
+interactive/core/knowledge/industry/electronics.md:18:- **Contract manufacturing** — subcontracting with the components supplied in full
+interactive/core/knowledge/modules/PP/bapi.md:36:| CO_BO_PRODUCTION_ORDER_READ | ECC/S4 | Read Production Order / 제조 오더 조회 | Internal FM: reads a production order in full |
+interactive/core/knowledge/modules/TM/bapi.md:10:| /SCMTMS/CL_FO_BAPI=>GET_DETAIL | S4 | Get Freight Order Detail / 화물 오더 상세 조회 | Reads a freight order's data in full |
+interactive/core/personas/sap-mm-consultant.md:113:    - Did I lay out the IMG path in full, field values included?
+interactive/core/personas/sap-sd-consultant.md:130:    - Did I give the IMG path in full, field values and all?
+interactive/core/policies/development-loop.md:90:  in Full: the owner is never left to case-by-case judgement. The resolved value
+interactive/core/procedures/create-program.md:87:These rules are shared across procedures. The conventions note right below this table carries the core coding rules — clean ABAP, naming, constants, text elements, FORM naming — in full; load and apply each 
+interactive/core/procedures/create-program.md:227:- **Phase 0 never shrinks.** The platform preflight runs in full on every entry form — a brought document can embed platform-wrong assumptions (e.g. an ECC-only transaction such as `XK02` where the S/4HANA re
+interactive/core/procedures/create-program.md:230:- **The artifact contract is unchanged.** `module-interview.md` and `interview.md` are still produced in full, and every resolved dimension records its source — `source: user-spec §x` / `source: deep-intervi
+interactive/core/procedures/create-program.md:460:**The whole document is written in the user's conversation language** — front
+interactive/core/procedures/release.md:63:- Call `GetTransport` and show the transport in full, object list included. Say plainly what is inside it — how many objects, and what they are — so the user is choosing against its contents rather than against a n
+interactive/core/procedures/troubleshooting.md:175:`soap` / `native` / `gateway` can be verified in full immediately — they need no backend objects on SAP.
+

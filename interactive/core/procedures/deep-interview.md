@@ -1,6 +1,6 @@
 ---
 name: deep-interview
-description: A step-by-step deep interview that pins down unclear SAP requirements before build work. Use when scope, business rules, or data sources are still unsettled ahead of create-program or other build/spec procedures — questions arrive in small bundles, every one of them gets asked, and the run produces a confirmed requirements brief that the downstream run consumes. Also hands out an easy-to-read HTML copy of the brief on request, and converts an existing brief to HTML.
+description: A step-by-step deep interview that pins down unclear SAP requirements before build work. Use when scope, business rules, or data sources are still unsettled ahead of create-program or other build/spec procedures — questions arrive in small bundles, only what the user alone can answer or is expensive to undo is asked while the rest is decided and shown for correction, and the run produces a requirements brief that the downstream run consumes. Also hands out an easy-to-read HTML copy of the brief on request, and converts an existing brief to HTML.
 source:
   - sc4sap-custom/skills/deep-interview/SKILL.md
 ---
@@ -11,10 +11,10 @@ Run a staged interview so that SAP development requirements harden before any co
 
 ## Purpose
 
-Aim each question at something the SAP requirement still leaves open. The stage ends
-only when every dimension below has been closed by the user's own confirmation **and**
-the dig-out has run — and only then does the interview write the requirements brief
-and offer to move on to a build procedure (`create-program` / `create-object`).
+Aim each question at something the SAP requirement still leaves open and only the
+user can answer, or that is expensive to undo. Only once every dimension below is closed and recorded **and** the
+dig-out has run does the interview write the requirements brief and offer to move on
+to a build procedure (`create-program` / `create-object`).
 
 ## When to Use
 
@@ -35,17 +35,15 @@ and offer to move on to a build procedure (`create-program` / `create-object`).
 Read `.sapkit/knowledge/domain.md` and `.sapkit/knowledge/system.md` if they exist.
 Absent directory → continue silently. See [knowledge](knowledge.md).
 
-- A **`KD-` atom** is established context — restate it citing the id instead of
-  re-asking, and spend the interview on what it does not cover.
-- A **`KS-` atom** counts as established only when its `scope:` matches this run's
-  profile/SID/client. A non-matching one is a hint to confirm, not a fact.
-- Anything under **`## Pending`** has no evidence behind it — ask it as a normal
-  question. Never treat a pending line as settled.
-- If the user **contradicts** a recorded atom: a `KD-` business rule is theirs to
-  overrule, so take the correction; a `KS-` system fact opens a correction
-  candidate to check against the system. Either way route it to
-  [knowledge](knowledge.md) `Correct` — never silently overwrite, and never let
-  the contradiction pass unrecorded.
+- A **`KD-` atom**, or a **`KS-` atom** whose `scope:` matches this run's
+  profile/SID/client, closes what it answers as `source`, its id cited — not
+  re-asked; spend the interview on what it does not cover.
+- A non-matching `KS-` atom is only a hint, and anything under **`## Pending`** has
+  no evidence behind it: that dimension goes through the four ways from the start
+  (interview-sweep, table "A source's answer, site by site").
+- If the user **contradicts** a recorded atom, route it to [knowledge](knowledge.md)
+  `Correct`, which sets how a `KD-` rule and a `KS-` fact each change — never
+  silently overwrite, and never let the contradiction pass unrecorded.
 
 If `config.json` registers `referenceLibraries` vaults, keyword-match the topic
 against them too (2–3 docs per vault max — mechanics in
@@ -59,24 +57,13 @@ shorter than the first.
 
 ## SAP Interview Dimensions
 
-Work these dimensions until every one of them is resolved. **All six are covered —
-none is skipped**, whatever you already believe the answer to be.
-
-**How they are asked.** Related dimensions travel together, two to four of them in
-one message, each carrying what the choice means, the recommended answer first, and
-one line of why. Bundle size, the option limits, the open slot on a business
-question, and the line saying where the user is are all set by the
-[plain-language policy](../policies/plain-language.md) — follow it there rather than
-setting a second cadence here.
-
-- **A dimension something already answers** — an imported design document, a
-  specification the user pasted, a recorded `KD-`/`KS-` atom — is neither re-asked
-  nor quietly dropped. Restate it with where it came from and let the user correct
-  it, **inside the same bundle** as the open dimensions. It is a confirmation, not
-  an extra question.
-- **"Just decide for me"** applies to the bundle on screen: fill its remaining
-  dimensions with the recommended answers, show them, and confirm that bundle once.
-  It does not settle the dimensions still to come.
+**All six are closed and recorded**, whatever you already believe the answer to be —
+each by one of the four ways in interview-sweep § Step ③, which also sets their
+default dispositions. Only what its closed list names is asked, bundled and worded
+as the [plain-language policy](../policies/plain-language.md) sets it — no second
+cadence here; the rest is taken from a source or decided and shown under "What I
+decided for you". **"Just decide for me"** works as interview-sweep § Step ③ sets
+out; package and transport are still asked.
 
 **Object scope**: Which ABAP objects does this need? (class, interface, program, function module, BAdI implementation, CDS view, RAP business object)
 
@@ -93,58 +80,46 @@ setting a second cadence here.
 ## The Dig-Out — after the dimensions close, before the brief
 
 Once every dimension above is closed, run the full
-[interview-sweep](interview-sweep.md) stage — after the dimensions, **before the
-brief is written**. The dimensions close what this procedure knew to ask; the
-dig-out closes what this particular requirement turns out to need, which is where
-the decisions live that otherwise get made silently by whoever writes the code.
-
-That file owns the stage: the map, the blanks, how they are asked, and where the
-answers are recorded. It is not optional, and a document the user brought in does
-not cancel it.
+[interview-sweep](interview-sweep.md) stage — **before the brief is written**. That
+file owns the stage: the map, the blanks, how each closes, and where it is recorded.
+It is not optional, and a document the user brought in does not cancel it.
 
 ## When this stage is over
 
-Both of these hold, or the stage is not over:
-
-1. Every dimension above has been closed **by the user** — by an answer, or by
-   confirming a restatement. A dimension you closed on your own is not closed.
-2. The dig-out has reached its own stopping criterion
-   ([interview-sweep](interview-sweep.md) § Stopping criterion).
-
-Turn count, elapsed time, and the user's impatience move neither condition. The
-brief is not written until both hold.
+When the interview-sweep § Stopping criterion holds for the six dimensions and the
+dug-out blanks alike — both conditions, or the stage is not over. Turn count,
+elapsed time, and the user's impatience move neither. The brief is not written
+until then.
 
 ## Output
 
-Once both conditions above hold:
+Once the stage is over:
 
 1. Write the brief to `.sapkit/deep-interviews/sap-{timestamp}.md`.
 2. **Open it with the human-readable front matter** that
-   [interview-sweep](interview-sweep.md) defines at its end — at a glance · what was
-   decided and why · business rules and exceptions · acceptance criteria — in that
-   order, before any object list, package, or transport strategy appears. What each
-   part holds is set there and is not restated here.
+   [interview-sweep](interview-sweep.md) defines at its end — five parts, the
+   "What I decided for you" box third — before any object list, package,
+   or transport strategy appears.
 3. **Carry the dig-out record in the same brief**, under the fixed section marker
-   and with the four fields per entry that [interview-sweep](interview-sweep.md)
-   § Step ④ sets out. The front matter does not stand in for it: the front matter
-   says *what was decided*, the marked section says *what was asked, what was
-   answered, whether the answer taken was the one recommended, and where it came
-   from*. A brief carrying no dig-out section is a brief that went out early.
-4. The technical body follows underneath: object list, package, transport strategy, technical pattern, integration points, test requirements
+   and with the five fields per entry that [interview-sweep](interview-sweep.md)
+   § Step ④ sets out — the front matter does not stand in for it.
+4. The technical body follows underneath: object list, package, transport strategy, technical pattern, integration points, test requirements — each of the six carrying its `Decided by`
 5. **Write the brief in the language the user has been talking in**, in plain words —
    the front matter above all, since a business reader has to be able to read it on
-   its own. The section marker is the one thing that stays exactly as
-   [interview-sweep](interview-sweep.md) writes it.
+   its own. The section marker and the `Decided by` values stay exactly as
+   [interview-sweep](interview-sweep.md) writes them.
 6. Offer the next step in one line, in the user's language and in plain words: the design is
    settled, and they can go on to building a whole program or a single object. Say what each
    one produces, not which procedure runs it — no procedure names in what they read.
-   In that same closing message, say **where the brief was saved** and add **one
-   statement line — not a question** — that you can make it into an easy-to-read
-   HTML copy and open it in their browser. The brief is not shown in the chat, so
-   this is the only pointer to it ([HTML copy of the brief](#html-copy-of-the-brief-on-request) below).
-7. If the interview established a business or system fact — a company-specific rule, a non-obvious status meaning, a legacy table's real grain — grep the two knowledge files for its key terms first, and only if it is **not** already recorded offer one line, again in their language: name the fact, say it would be kept for this project so nobody has to ask again, and let them decline. On a clear yes, follow [knowledge](knowledge.md); do not print a literal reply form. Nothing newly established, or already recorded → no prompt.
+   In that same closing message, show the "What I decided for you" box and the
+   draft acceptance examples as a statement, not a gate — as that section of
+   interview-sweep sets out, correction path included. Say **where the brief was saved** and
+   add **one statement line — not a question** — that you can make it into an
+   easy-to-read HTML copy and open it in their browser. The rest of the brief is not
+   shown in the chat, so this is the only pointer to it ([HTML copy of the brief](#html-copy-of-the-brief-on-request) below).
+7. If the interview established a business or system fact — a company-specific rule, a non-obvious status meaning, a legacy table's real grain — grep the two knowledge files for its key terms first, and only if it is **not** already recorded offer one line, again in their language: name the fact, say it would be kept for this project so nobody has to ask again, and let them decline. A `model` item is never a candidate. On a clear yes, follow [knowledge](knowledge.md); do not print a literal reply form. Nothing newly established, or already recorded → no prompt.
 
-The brief is standing input, not a one-shot handoff: a later `create-program` run reads `.sapkit/deep-interviews/*.md` (only `*.md` files are briefs — an HTML copy beside one is never read as a brief) at its [Intake Resolution](create-program.md#intake-resolution--spec-entry-forms) step (right after Phase 0) and closes every dimension this brief already answers by confirmation restatement instead of re-asking — only the deficit dimensions get interviewed. A follow-on `create-object` run consumes the brief the same way, as the input to its freeze step.
+The brief is standing input, not a one-shot handoff: a later `create-program` run reads `.sapkit/deep-interviews/*.md` (only `*.md` files are briefs — an HTML copy beside one is never read as a brief) at its [Intake Resolution](create-program.md#intake-resolution--spec-entry-forms) step (right after Phase 0) without re-asking: its `user` and `source` entries close as `source`; its `model` entries stay `model`, shown again under "What I decided for you". A follow-on `create-object` run consumes the brief the same way, as the input to its freeze step.
 
 ### HTML copy of the brief (on request)
 
@@ -177,6 +152,6 @@ it up front, and never make it unasked.
 
 ## Related Procedures
 
-- [interview-sweep](interview-sweep.md) — the dig-out stage this procedure runs once its dimensions close, and the definition of the brief's front matter and record section
+- [interview-sweep](interview-sweep.md) — the questioning criterion, the dig-out stage, and the brief's front matter and record section
 - [ask-consultant](ask-consultant.md) — when the question is operational Q&A rather than build-requirement clarification
 - [program-to-spec](program-to-spec.md) — the reverse direction: existing program → spec

@@ -154,7 +154,7 @@ Chat and every user-facing file (spec, report, brief, the continuity pair above)
 written in the user's language, in plain words, with the plugin's machinery kept out
 — no decision ids, policy grades, phase numbers, or schema/file names; the user gets
 the effect. Status words and SAP terms are glossed on first use. Questions go out in
-bundles of 2–4 related items, each with a reason, a progress marker, and options that
+bundles of up to 4 related items, each with a reason, a progress marker, and options that
 lead with a recommendation. Full contract: [plain-language](policies/plain-language.md).
 
 ## Rules

@@ -27,7 +27,17 @@ whichever layer is active.
 ## Gate A — Spec approval (before any implementation)
 
 No SAP write tool may be called for a program until its `spec.md` has been
-displayed to the user and explicitly approved.
+shown to the user and explicitly approved.
+
+**What is shown — the front section; the rest on request.** The chat carries the
+design document's front section (all six parts, as the create-program procedure
+defines them — the last names package, transport, and delivery path), the
+file's path, and two statements: the technical part is expanded in the chat on
+request, and an HTML copy can be made. Approval still binds the **whole file** —
+the hash covers all of `spec.md`.
+
+**The question is exactly one**, carrying one clause: the build may stop and ask
+at a few points, so the user should stay nearby.
 
 **What counts as approval — a clearly affirmative answer.** There is no fixed
 keyword list to match against. An answer whose meaning is plainly "yes, build
@@ -54,8 +64,8 @@ design? If you say yes, I start."*) Then wait for the answer, and judge that
 answer by the same standard. One ask-back, not a loop.
 
 **A change request is a design edit, not a verdict on the gate.** Revise
-`spec.md`, re-display it, and ask again — never silently merge comments and
-continue.
+`spec.md`, re-display its front section, and ask again — never silently merge
+comments and continue.
 
 **Silence, or moving on to another topic, is not approval.**
 
@@ -75,6 +85,22 @@ The approval is bound to that exact triple (spec hash + system + transport).
 voids the approval — the implementation phase MUST refuse to run against a
 spec whose current hash does not match the recorded one, and the gate is run
 again. The same applies if the target system/client or transport changes.
+
+One exception — **a transport or package the user changes before anything is
+written to SAP** (on the abapGit route: until the user reports the import). The
+user's statement is itself the approval of that change: update the value
+wherever the design document and the run state carry it, append the user's
+words verbatim with the time as one line under `## Approval`, recompute the
+hash, and update the approval record's `spec_sha256` (and `transport`). No
+re-display — say in one line what changed. A new package is first confirmed by a
+metadata lookup, and the package survey is redone against it.
+
+- **If objects were already written**, do not carry on: tell the user which
+  objects sit on the old value and ask what to do. Moving objects is the human's
+  job; continuing on the new value means revising and re-approving. This answers
+  the user's request — it is not an eighth stop.
+- **Every other change**, and any object-list or transport change the agent
+  itself discovers, is a design edit and goes through re-approval as above.
 
 **Outside this policy's scope.** The fixed approval-phrase rule of the
 [release](../procedures/release.md) procedure is untouched by the above and

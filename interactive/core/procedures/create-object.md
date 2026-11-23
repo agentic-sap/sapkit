@@ -98,9 +98,12 @@ present, DEV tier only):
 
 Where `.sapkit/deep-interviews/*.md` holds a brief (only `*.md` is a brief — an HTML copy beside it is never read as one) whose object scope matches this
 request, read that first as the freeze input — confirm the match with the user in
-a single line, then close out the items the brief already answers (object type,
-package, transport strategy, …) by restating them for confirmation instead of
-asking again. It is the same consumption pattern as create-program's
+a single line, then close what the brief already answers (object type, package,
+transport strategy, …) without asking again: its `user` and `source` entries close
+as `source`, its `model` entries stay `model` and go under "What I decided for you"
+(interview-sweep, table "A source's answer, site by site"). Package and transport
+still appear in the Step 2 confirmation. It is the same consumption pattern as
+create-program's
 [Intake Resolution](./create-program.md#intake-resolution--spec-entry-forms).
 
 - Object name (enforce the Z/Y prefix, max 30 chars, uppercase)
@@ -109,8 +112,9 @@ asking again. It is the same consumption pattern as create-program's
   freeze the request / intent before anything is applied
 - A short description
 - The [interview-sweep](interview-sweep.md) dig-out, short variant — run inside this
-  step, before anything is created, and shown together with the values above in a
-  single confirmation (Step 2)
+  step, before anything is created; its rules and the `model` items under "What I
+  decided for you" are shown together with the values above in a single
+  confirmation (Step 2)
 
 **Apply** (attended P3 — only while the operator is present; not an unattended
 auto-run):
@@ -152,12 +156,17 @@ Work out the proposals first:
 **Then the dig-out, short variant.** Before anything is created, run the
 [interview-sweep](interview-sweep.md) stage in its `create-object` short variant —
 sized to the object rather than to the ceremony. That file owns what a table, a
-class, a function module, or a CDS view raises, and when the stage is over. Skipping
-it because the object looks small is exactly the case it exists for.
+class, a function module, or a CDS view raises, how each blank closes (Step ③ —
+only what its closed list names is asked; the rest is taken from a source or
+decided), and when the stage is over. Skipping it because the object looks small is
+exactly the case it exists for.
 
-**Then confirm, once.** The rules the dig-out produced are shown **together with**
-the proposed values above — name, description, package, transport, the proposed
-module-integration fields — and confirmed in a single pass. This procedure has no
+**Then confirm, once.** The rules the dig-out produced, and the `model` items under
+"What I decided for you", are shown **together with** the proposed values above —
+name, description, package, transport, the proposed module-integration fields — and
+confirmed in a single pass. Package and transport are used only as confirmed there;
+that confirmation is what interview-sweep's closed list item (d) requires. A
+corrected item is fixed and the confirmation shown again. This procedure has no
 design document and no separate approval gate: **that confirmation is the gate.** Do
 not split it into a second approval, and create nothing before it clears.
 
@@ -165,7 +174,7 @@ A standalone `create-object` run keeps no `interview.md`, and this stage never
 creates one: there, the confirmation message itself is the record of what was dug
 out and agreed. Where the run does own an `interview.md` — reached from a
 [deep-interview](deep-interview.md) brief, or running inside a larger run that owns
-one — the dug-out answers are recorded there exactly as
+one — every enumerated blank is recorded there with the five fields, exactly as
 [interview-sweep](interview-sweep.md) § Step ④ sets out.
 
 ### Step 3 — Pre-Creation Check
