@@ -76,16 +76,18 @@ node adapters/claude/hooks/install-hooks.mjs --project <프로젝트 경로>
 도구 표면에 `DeletePackage`가 없어 **이 제품의 도구로는 되돌릴 수 없기** 때문이다.
 
 ⚠ **파생의 방향은 fail-open이다.** 「템플릿에서 제외 패턴에 걸리는 것만 뺀다」이므로, 어느
-패턴에도 안 걸리는 **새 도구는 그대로 이 목록에 실린다**(= 승인 직후 병합에 포함된다).
+패턴에도 안 걸리는 **새 도구는 그대로 이 목록에 실린다**(= 설치 때 이 목록을 고르면 병합에 포함된다).
 그러므로 **목록을 재생성할 때 새로 들어온 이름을 사람이 확인하는 것**이 이 기제의
 안전장치다 — 생성물 `_comment`가 같은 말을 든다.
 
-**제안 시점** — `/sapkit:setup`의 4a가 아니라, 사용자가 **설계를 승인한 직후**의 진행
-안내에서 예/아니오로 한 번 묻는다. 예라고 답하면 프로젝트 `.claude/settings.local.json`의
-`permissions.allow`에 **추가 병합만** 한다(4a와 같은 규칙 — 삭제·재정렬 금지, 병합 뒤 개수가
-줄면 되돌림, 죽은 접두어는 보고만). 아니오면 현행대로 창이 뜬다. 이 제안은 **메인 대화만**
-하고 위임 워커는 하지 않는다. Codex·Antigravity에는 sapkit이 병합할 허용 목록 기제가 없어
-그 두 호스트에서는 질문 대신 한 줄 안내로 대체된다.
+**제안 시점** — `/sapkit:setup`의 4a(권한 단계)에서 **한 질문 안에서** 고르게 한다: 전체
+템플릿 / 이 부분 목록만 / 안 함. 어느 목록을 고르든 프로젝트 `.claude/settings.local.json`의
+`permissions.allow`에 **추가 병합만** 한다(삭제·재정렬 금지, 병합 뒤 개수가 줄면 되돌림,
+죽은 접두어는 보고만). 안 함이면 현행대로 창이 뜬다. create-program은 이 제안을 하지 않는다 —
+설계 승인 뒤에는 묻지 않고 바로 만든다. 이미 설치를 끝낸 프로젝트는 이 제안을 다시 만나지
+않는다 — 설치를 다시 돌리거나 허용 창의 「항상 허용」을 쓰면 된다(실데이터 2종은 예외 — 늘
+호출별로 묻는다). Codex·Antigravity에는 sapkit이 병합할 허용 목록 기제가 없어 그 두
+호스트에서는 4a를 건너뛰고 각 어댑터 README의 권한 절을 가리킨다.
 
 **미실측 유보** — 병합이 **같은 세션에 즉시 먹는지는 실측하지 않았다**. 병합 뒤에도 창이
 뜨면 한 번 허용해 주면 되고, 늦어도 다음 세션부터는 뜨지 않는다. 어느 쪽이든 안전한
@@ -99,8 +101,9 @@ node adapters/claude/hooks/install-hooks.mjs --project <프로젝트 경로>
 ## 구현 위임 (execution_owner = delegated)
 
 이 어댑터는 워커(`sapkit:sap-worker` 서브에이전트)를 사용자 개입 없이 호출할 수 있으므로
-**create-program(Full)의 기본 소유자는 `delegated`다** — Phase 3.5 프롬프트에 해석 결과가
-1줄로 표시되고, 같은 응답에서 "main"이라 답하면 이 대화가 직접 구현한다(explicit로 기록).
+**create-program(Full)의 기본 소유자는 `delegated`다** — 해석 결과는 Phase 3.5의 **조용한
+기록 단계**에서 `state.json`에 기록될 뿐 따로 묻지 않는다. 사용자가 이 대화가 직접 구현하라고
+("main") 말해 두면 그대로 따른다(explicit로 기록).
 메인 대화는 조율·리뷰 배정·검증 관찰을 유지하고, 워커는 배정된 슬라이스만 구현한 뒤 압축
 결과(변경 객체·판단·실행한 검증·블로커)를 돌려준다. 계약 정본은 `agents/sap-worker.md`,
 경계 정본은 `core/policies/development-loop.md`.
@@ -129,7 +132,7 @@ node adapters/claude/hooks/install-hooks.mjs --project <프로젝트 경로>
 - [ ] install-hooks 경로 재배선 확인 (플러그인 캐시 경로 기준)
 - [ ] FI 상담 1건: `/sapkit:ask-consultant` → FI 페르소나 로드 → 프로젝트 컨텍스트 반영 답변
 - [ ] `/sapkit:create-program` 1건: 스펙 승인 게이트 → 구현 → **sap-reviewer 새 컨텍스트 리뷰** → 기계 검증 체인
-- [ ] 위임 ① owner 해석: Phase 3.5 프롬프트에 execution_owner 줄이 표시되는가 (기본 delegated · selection_source 병기)
+- [ ] 위임 ① owner 해석: Phase 3.5 조용한 기록 단계에서 execution_owner가 state.json에 기록되는가 (기본 delegated · selection_source 병기)
 - [ ] 위임 ② worker spawn: Phase 4에서 sapkit:sap-worker가 실제로 기동되는가 (메인 대리 구현 0)
 - [ ] 위임 ③ P3 권한 라우팅: 워커의 비허용 도구 호출 시 권한 프롬프트가 메인 UI에 뜨는가 (D-051 ⓐ — allowlist 병합 환경에선 비허용 호출이 실제 발생한 런에서만 종결 판정)
 - [ ] 위임 ④ reviewer spawn: Phase 6에서 sapkit:sap-reviewer가 새 컨텍스트로 기동되는가 (메인 셀프 체크리스트 0 — 별도 결함으로 판정)

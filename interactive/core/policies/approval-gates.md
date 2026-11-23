@@ -27,7 +27,22 @@ whichever layer is active.
 ## Gate A — Spec approval (before any implementation)
 
 No SAP write tool may be called for a program until its `spec.md` has been
-displayed to the user and explicitly approved.
+shown to the user and explicitly approved.
+
+**What is shown — the front section; the rest on request.** At the gate the
+chat carries the design document's front section, all six parts of it (at a
+glance · what was decided and why · What I decided for you · business rules
+and exceptions · acceptance criteria · what will be built, which names the
+package, the transport, and the delivery path), plus the file's path and two
+statements that are not questions: the technical part is in the file and is
+expanded in the chat whenever the user asks, and an easy-to-read HTML copy can
+be made. Approval still binds the **whole file** — the hash covers all of
+`spec.md`, not only the part shown in the chat.
+
+**The question is exactly one.** Besides asking whether to start building, it
+carries one clause: the build may stop and ask at a few points along the way,
+so the user should stay nearby. That clause is part of the one question, never
+a second one.
 
 **What counts as approval — a clearly affirmative answer.** There is no fixed
 keyword list to match against. An answer whose meaning is plainly "yes, build
@@ -54,8 +69,8 @@ design? If you say yes, I start."*) Then wait for the answer, and judge that
 answer by the same standard. One ask-back, not a loop.
 
 **A change request is a design edit, not a verdict on the gate.** Revise
-`spec.md`, re-display it, and ask again — never silently merge comments and
-continue.
+`spec.md`, re-display its front section, and ask again — never silently merge
+comments and continue.
 
 **Silence, or moving on to another topic, is not approval.**
 
@@ -75,6 +90,28 @@ The approval is bound to that exact triple (spec hash + system + transport).
 voids the approval — the implementation phase MUST refuse to run against a
 spec whose current hash does not match the recorded one, and the gate is run
 again. The same applies if the target system/client or transport changes.
+
+One exception — **a transport or package the user changes before anything is
+written.** While nothing has yet been written to SAP for this program, a new
+transport or package **stated by the user** is itself the approval of that
+change. Update the value everywhere the design document and the run state
+carry it, append the user's words verbatim, with the time, as one line in the
+`## Approval` section, recompute the hash, and update the approval record's
+`spec_sha256` (and its `transport`, when that is what changed). Do not re-display the document — say in one
+line what changed and carry on. A new package is first confirmed to exist by a
+metadata lookup, and the survey of objects already in the package is redone
+against it. On the abapGit route the agent writes nothing to SAP until the
+user reports the import, so "before anything is written" lasts until then.
+
+- **If objects were already written**, do not carry on. Tell the user which
+  objects sit on the old transport or package and ask what to do. Moving
+  objects to another transport is the human's job; to continue on the new
+  value, the design is revised and approved again as above. This is the answer
+  to the user's request, not an eighth stop beyond the seven the create-program
+  procedure lists.
+- **Every other change** — a change outside the transport and package, or an
+  object-list or transport change the agent itself discovers — is a design
+  edit and goes through re-approval as above.
 
 **Outside this policy's scope.** The fixed approval-phrase rule of the
 [release](../procedures/release.md) procedure is untouched by the above and

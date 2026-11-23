@@ -350,12 +350,12 @@ if (UPDATE) {
         must_mention: ['GetTableContents/GetSqlQuery는 의도적으로 제외'],
         must_not_mention: [`${NS}GetTableContents`, `${NS}GetSqlQuery`],
       },
-      // 부분 목록은 전체 템플릿보다 **더 좁은 계약**이다. 설계 승인 직후 「한 번에 허용」이
-      // 병합하는 자리라, 여기에 삭제·이송 생명주기·런타임 실행이 새면 그 행위들이 창 없이
+      // 부분 목록은 전체 템플릿보다 **더 좁은 계약**이다. 설치 절차 4a에서 「만들기용 부분 목록만」을
+      // 고르면 병합되는 자리라, 여기에 삭제·이송 생명주기·런타임 실행이 새면 그 행위들이 창 없이
       // 지나간다. 실데이터 2종만 보는 위 claude 항목으로는 그것을 못 잡으므로 항목을 따로 둔다.
       claude_build: {
         file: 'adapters/claude/permissions-build.json',
-        mechanism: '승인 뒤 「한 번에 허용」용 부분 목록 — 되돌리기 어려운 일과 실데이터는 목록 밖 → 호출별 승인 유지',
+        mechanism: '설치 때(setup 4a) 고를 수 있는 「미리 허용」용 부분 목록 — 되돌리기 어려운 일과 실데이터는 목록 밖 → 호출별 승인 유지',
         must_mention: ['GetTableContents/GetSqlQuery는 의도적으로 제외'],
         must_not_mention: [
           `${NS}GetTableContents`,
