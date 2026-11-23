@@ -27,7 +27,7 @@ Phase 0 (Version Preflight)
   → Phase 2 (Planning + reuse gates)
   → Phase 3 (Spec Writing)
   → [Spec Approval Gate — HUMAN]
-  → Phase 3.5 (Go-Ahead Briefing)
+  → Phase 3.5 (Silent run-settings step)
   → Phase 4 (Implementation)
   → Phase 5 (Self-QA, conditional)
   → Phase 6 (Review Gate — fresh context, read-only reviewer)
@@ -225,42 +225,25 @@ Check three signals in order — the first match sets the interview scope:
 ### Document-input rules (forms 1 and 2)
 
 - **Phase 0 never shrinks.** The platform preflight runs in full on every entry form — a brought document can embed platform-wrong assumptions (e.g. an ECC-only transaction such as `XK02` where the S/4HANA reality is Business Partner), and Phase 0 is the step that catches them before they harden into the spec.
-- **Build a coverage map; interview only the gaps.** Read the document and map it against the 14 interview dimensions (Phase 1A dimensions 1–6 + Phase 1B dimensions 1–8). A dimension the document answers is closed by **confirmation restatement** citing the exact document location (*"§2.1 of your spec fixes the paradigm to Procedural — confirming rather than re-asking"*) — the same consumption pattern as `KD-` atoms in the Project knowledge preflight below. A dimension without a citable answer is a **deficit dimension**. Present the coverage map — each covered dimension with its **resolved value** and exact citation, never a citation alone — for one user confirmation; a covered dimension the user does not confirm is **demoted to a deficit dimension**. Then ask the deficit dimensions in bundles — the Bundled-Question Rule, its bulk-proposal prohibitions, and its Recovery clause all apply to deficit dimensions unchanged. A bundle mixes freely: a slot the document already answered rides along as a confirmation restatement next to the open ones.
-- **Phase 1A dimension 6 (standard SAP solution screen) is never exempted.** If the document already records a standard-alternative review (which standard options were weighed, why rejected), restate it for confirmation; if it does not, the consultant still proposes at least one standard alternative before agreeing to the custom build.
-- **The artifact contract is unchanged.** `module-interview.md` and `interview.md` are still produced in full, and every resolved dimension records its source: `source: user-spec §x` / `source: deep-interview <file>` / `source: interview`. The Phase 2 enforcement (refuse to plan when either file is missing) operates exactly as before.
+- **Build a coverage map; the document answers what it answers.** Map the document against the 14 interview dimensions (Phase 1A 1–6 + Phase 1B 1–8). A dimension it answers closes as `source` with the exact location cited — not re-asked, not restated for confirmation. Say **once** how it was read — each covered dimension with its **resolved value** and citation, never a citation alone — and that the user can say where it is wrong: a statement the run does not wait on; a corrected dimension closes as `user`. A dimension it does not answer (a **deficit dimension**) closes by its default disposition — the document's silence is not agreement (the interview-sweep procedure's table "A source's answer, site by site").
+- **Phase 1A dimension 6 (standard SAP solution screen) is never exempted from review.** A standard-alternative review the document already records closes it as `source`; otherwise it follows its default disposition in Phase 1A.
+- **The artifact contract is unchanged.** `module-interview.md` and `interview.md` are still produced in full, and every resolved dimension records its source — `source: user-spec §x` / `source: deep-interview <file>` / `source: interview` — and its `Decided by`: `interview` is `user`; the other two are `source`, or `model` where that brief's entry was `model` (the interview-sweep procedure's Step ④). The Phase 2 enforcement (refuse to plan when either file is missing) operates exactly as before.
 - **Phase 3 and the approval gate are unchanged.** The spec is written with the brought document as its primary input, but that document never substitutes for `spec.md` — approval and the SHA-256 hash freeze bind to `spec.md` exactly as specified.
 
 ## Phase 1 — Step-by-Step Interview (business first, then technical)
 
-Phase 1 runs as two sequential sub-phases (1A then 1B) on every invocation. What "never skip" protects is that **all 14 dimensions (8 when the Phase 1A skip rule applies) close with user-confirmed answers** — not the act of questioning itself. When Intake Resolution (above) resolved a document input, dimensions the document answers close by confirmation restatement with a source citation — a brought document is the user answering in advance, not a bypass; claiming document coverage with no document on the table, or beyond what the document actually answers, remains a protocol violation. Skipping **any** dimension (a deficit dimension on a document-input run), accepting "just build it" to bypass questioning, inferring answers from context instead of from a confirmed source, or rolling the remaining dimensions into one table under a single "approve?" is a protocol violation. If the user pushes to skip a remaining dimension — **with or without a document** — do not skip it; say this in the user's language, in plain words: that the interview is not optional, that the business side is settled before the technical side, and that the questions arrive a few at a time rather than all at once.
+Phase 1 runs as two sequential sub-phases (1A then 1B) on every invocation. What "never skip" protects is that **all 14 dimensions (8 under the Phase 1A skip rule) are closed and recorded** with their `Decided by`, each one of the four ways in the interview-sweep procedure's Step ③ (from a source, asked, decided by you, or N/A with its reason) — not that each one is asked. A document-answered dimension closes as `source` with its citation — the user answering in advance, not a bypass. Claiming coverage with no document on the table or beyond what it answers, leaving **any** dimension unrecorded, or closing one that Step ③'s closed list (a)–(e) says to ask is a protocol violation. "Just decide for me" follows Step ③ — the (a) and (d) items are still asked. A SAP lookup closes a dimension only as metadata: a real-row read never does, and keeps its per-call human approval — never in a subagent, a batch, or auto-approved — under "just decide for me" too.
 
 **Order rule**: Phase 1B (technical) NEVER starts before Phase 1A (business) closes. Without the business context the technical conversation means nothing.
 
 ### Bundled-Question Rule (applies to BOTH 1A and 1B)
 
-This is the single most important enforcement in the whole interview — it protects the first-time user who needs to understand each decision as it arrives, without making them answer a dozen separate messages to get there. Questions travel in **bundles of 2–4 related slots**: not one at a time, and not all at once. On a document-input run (Intake Resolution forms 1–2), the same cadence governs the **deficit dimensions**, and a document-covered dimension rides inside the same bundle as a confirmation restatement.
+Only the dimensions their default disposition (Phase 1A/1B tables) sends to the user are asked; a source's answer closes unrestated and shows in the design document's "What was decided, and why". Asked items travel in related bundles of at most four; a single remaining item goes out alone. Wording and format belong to the [plain-language policy](../policies/plain-language.md). What belongs here is only **which slots travel together**, among those asked:
 
-**How a bundle is worded and formatted is not decided here.** Bundle size, the picker-vs-prose choice and its limits, folding when candidates exceed the cap, the recommendation-first option shape, the context line, the open slot, and the glossing rules all live in the [plain-language policy](../policies/plain-language.md). Follow it; this section does not restate any of it, so that the two cannot drift apart. What belongs here is only **which slots travel together**.
+- **Phase 1A (business)**: `{1 · 2 · 3}` — who this is for and why · `{4 · 5}` — where the process departs from standard, and what to model after · `{6}` — the standard-SAP alternative, on its own and at the front of the business questions (after "which module?" where that has to come first).
+- **Phase 1B (technical)**: `{1 · 2 · 3 · 4}` — what the program is and what it looks like (2 · 3 · 4 are the technical-choices bundle) · `{5 · 6}` — where the data comes from and where the objects land · `{7 · 8}` — how it is tested and how it reaches SAP.
 
-**Default groupings** — the starting shape, adjusted when a platform filter or a document already closes part of a bundle:
-
-- **Phase 1A (business)**: `{1 · 2 · 3}` — who this is for and why · `{4 · 5}` — where the process departs from standard, and what to model after · `{6}` — the standard-SAP alternatives screen, on its own because it is a decision with consequences rather than a fact to state.
-- **Phase 1B (technical)**: `{1 · 2 · 3 · 4}` — what the program is and what it looks like · `{5 · 6}` — where the data comes from and where the objects land · `{7 · 8}` — how it is tested and how it reaches SAP.
-
-**Every slot is still asked.** Bundling changes how many questions ride in one message; it never removes one. A slot the user has not answered — or confirmed a restatement of — is open, whatever else the bundle carried.
-
-Hard prohibitions:
-- Do NOT roll the whole interview into one table under a single *"approve?"* — not even when the user says *"알아서 해줘"*, *"figure it out"*, *"just decide"*, *"ok everything"*, *"batch them"*. One word cannot answer a dozen decisions, and nothing has actually said yes to anything in particular.
-- Do NOT let a bundle grow past the policy's cap, and do NOT bury extra slots as sub-questions of the ones on screen. What is inside the bundle is what the user is answering.
-- Do NOT answer on the user's behalf and then ask only *"approve?"* for the bundle. Each slot in it carries its own recommendation and its own answer.
-
-**Confirmation restatement happens inside the bundle.** A slot a brought-in document, a [deep-interview](./deep-interview.md) brief, or a `KD-`/`KS-` atom already answers is restated with its source next to the open slots in the same message, and the user corrects it there. It is a confirmation, not an extra question, and it is never re-asked as though the source did not exist.
-
-**"Just decide for me" applies to the bundle that is currently open.** Acknowledge the fatigue, fill that bundle's remaining slots with the recommended answers, show them, and confirm that one bundle. It does not authorize the rest of the interview, and a batch proposal already sent under a wider reading is withdrawn. Then carry on with the next bundle.
-
-First-time user safeguard: someone running this procedure for the first time has no idea what "Paradigm OOP vs Procedural" or "Full CL_GUI_ALV_GRID vs SALV" actually means. A bundle small enough to read in one breath is what keeps the chance to ask "what does this mean?" alive; a table of every remaining decision takes it away. Keep the bundles related and keep them small.
-
-Recovery clause: where a bulk proposal already went out (protocol violation), apologize, roll it back, and restart the sub-phase from the first unanswered slot at the bundle cadence above — the correct repair is bundles of 2–4, not a swing to one question per message. Do NOT read a block "ok" as approval of a block proposal — protocol makes it invalid, and the slots it covered are still open.
+The prohibitions and the recovery follow Step ③'s "just decide for me" rule: never fill an (a) or (d) item yourself and ask only *"approve?"*, never bury extra items as sub-questions of the ones on screen, and where such a block proposal already went out, withdraw it — a block "ok" answers none of the items it covered.
 
 ### Phase 1A — Module Interview (module consultant persona)
 
@@ -282,52 +265,73 @@ Recovery clause: where a bulk proposal already went out (protocol violation), ap
 
 **Project knowledge preflight (MANDATORY — runs with the above, before dimension 1)**:
 - Read `.sapkit/knowledge/domain.md` and `.sapkit/knowledge/system.md` if present — the business and this-system facts earlier runs had to find out. Absent directory → continue silently.
-- A **`KD-` atom** is established context and is **not re-asked** — state it back for confirmation, in the user's language and in plain words: name the fact itself and say that this project established it earlier, so you are confirming rather than asking again. The atom id belongs in the record, not in the sentence the user hears. Then spend the slot on what the atom does not cover. This is what makes a second program on the same system cheaper than the first.
-- A **`KS-` atom** counts as established only when its `scope:` matches this run's profile/SID/client; a non-matching one is a hint to confirm, not a fact.
-- Anything under **`## Pending`** carries no evidence — ask it as a normal dimension question.
+- A **`KD-` atom** is established context: the dimension it answers closes as `source` with the atom id as its Source — not re-asked, not stated back for confirmation — and shows as grounds in the design document's "What was decided, and why". Then spend the slot on what the atom does not cover. This is what makes a second program on the same system cheaper than the first.
+- A **`KS-` atom** counts the same only when its `scope:` matches this run's profile/SID/client; a non-matching one is only a hint — the dimension closes by its default disposition from the start.
+- Anything under **`## Pending`** carries no evidence — the dimension closes by its default disposition from the start.
 - If the user **contradicts** an atom: a `KD-` business rule is theirs to overrule (take the correction); a `KS-` system fact opens a correction candidate to check against DDIC/MCP before rewriting. Both route to [knowledge](./knowledge.md) `Correct` — never a silent overwrite.
 - If `config.json` registers `referenceLibraries` vaults, keyword-match the program's topic against them (2–3 docs per vault max — mechanics in [ask-consultant](./ask-consultant.md) § Reference Libraries): the user's own distilled practices inform dimensions 2–4 (business purpose, pain points, company-specific rules) better than the bundled generic knowledge. Cite `참조: {name}/{file}` where a vault doc shapes a question or a spec decision. Ladder: [knowledge-sourcing](../policies/knowledge-sourcing.md).
 
-**Question dimensions** (asked in the default bundles above):
+**Question dimensions** (each closed by its default disposition below; the asked ones in the default bundles above):
 1. **Module identification** — single or multi (SD/MM/FI/CO/PP/PS/QM/PM/WM/HCM/TM/TR/Ariba/BW/BC)
 2. **Business purpose** — which business outcome the program produces (handed to which role / feeding which decision)
 3. **Business reason / pain point** — which current Gap, manual workaround, or compliance/regulatory requirement drives the request
 4. **Company-specific business rules** — where the process departs from the SAP standard (special pricing, custom statuses, local compliance, industry-specific calculations, etc.)
 5. **Reference assets** — existing CBO packages, earlier Z programs, vendor add-ons worth modelling after
    - Where the user names a reference Z program: you MAY run a `program-to-spec`-style quick lookup at depth L1 (Quick Spec) on that single object — pull Purpose / inputs / outputs / main logic steps (numbered) — and inline the summary into `module-interview.md` (collapse the step list to 2–3 sentences where it runs long). Do NOT produce a full spec artifact for the reference object; this is a focused lookup.
-6. **Standard SAP solution screen (mandatory)** — the consultant MUST put at least one standard alternative (Fiori app, standard report/transaction, BAPI flow, CDS analytical query, embedded analytics) on the table BEFORE agreeing to a custom build. The user explicitly accepts/rejects each alternative; every rejection is logged with its reason.
+6. **Standard SAP solution screen (the review is mandatory)** — BEFORE agreeing to a custom build, the consultant reviews the standard alternatives (Fiori app, standard report/transaction, BAPI flow, CDS analytical query, embedded analytics) against the stated purpose.
+
+**Default dispositions** (the closed list (a)–(e) is the interview-sweep procedure's Step ③):
+
+| Dimension | Default disposition |
+|---|---|
+| 1 | From the request; unclear → ask, (a), first |
+| 2 · 3 | In the request → `source`; else ask, (a) |
+| 4 | Ask, (a), starting from one concrete case, as the dig-out asks its business-side blanks |
+| 5 | From the request or a survey record; no lead → "no reference asset", `model` |
+| 6 | Reviewed every time. A usable alternative → ask, (c), at the front of the business questions; the user accepts or rejects it, and the reason is logged. None → what was reviewed and why custom goes ahead, `model`, under "What I decided for you" |
 
 **Skip rule**: skip Phase 1A only for a pure technical utility with zero business logic (e.g., a generic string helper, a file converter). The default is "do not skip".
 
-**Gate**: every slot in this stage is closed by user confirmation.
+**Gate**: every dimension in this stage is closed one of the four ways and recorded with its `Decided by`.
 
 **Output**: `.sapkit/program/{PROG}/module-interview.md`
 
-**Enforcement**: Phase 1B refuses to start where this file is missing, or where any slot in it is still open — one the user never answered, or one you closed on their behalf.
+**Enforcement**: Phase 1B refuses to start where this file is missing, or where any dimension in it is not closed and recorded — or a closed-list one was closed by you.
 
 ### Phase 1B — Program Interview (analyst + architect personas)
 
-**Pre-condition**: Phase 1A closed; `module-interview.md` exists; every slot in that stage closed by user confirmation.
+**Pre-condition**: Phase 1A closed; `module-interview.md` exists; every dimension in it closed and recorded.
 
 **Purpose**: turn the agreed business solution into concrete technical decisions.
 
 **Personas**: Adopt the [sap-analyst](../personas/sap-analyst.md) persona for functional decomposition (owns dimensions 1, 5) and the [sap-architect](../personas/sap-architect.md) persona for technical structure (owns dimensions 2, 3, 4, 7, 8); both perspectives feed dimension 6. Hold the question stream to the bundles above.
 
-**Question dimensions** (asked in the default bundles above, pre-filtered by resolved platform):
+**Question dimensions** (each closed by its default disposition below — the asked ones in the default bundles above — pre-filtered by resolved platform):
 1. **Purpose-type** — Report / CRUD / ALV List / Batch / Interface
 2. **Paradigm** — OOP (two-class) vs Procedural (PERFORM)
 3. **Display mode** — None / SALV popup / Full CL_GUI_ALV_GRID
 4. **Screen/GUI** — required? screen numbers? Docking Container vs Splitter vs TOP_OF_PAGE layout?
 5. **Data source** — standard tables / Z-tables / BAPI / CDS view (must be consistent with Phase 1A reference assets)
 6. **Package + Transport** — target package, new or existing transport
-7. **Testing scope** — which logic gets test methods, or `none`, under **either paradigm**: in OOP the local classes' methods; in Procedural the pure-computation logic pulled out of the FORMs into `LCL_HELPER` [clean-code-procedural.md § Procedural Testing — Limits and Workarounds]. **Recommended default: turn the acceptance examples into tests.** The "given this input, this result" examples that the dig-out stage below collects become the test methods, so the program is checked against something the user wrote rather than against the code. Offer that as the recommendation, and let the user widen or narrow it from there.
-8. **Delivery path** — which route the finished code takes into SAP: **through MCP** (the agent writes and activates the objects over the live ADT connection) or **as an abapGit ZIP the user imports themselves** through the abapGit UI ([develop-abapgit](./develop-abapgit.md)). Recommend **MCP wherever a live connection exists**; abapGit is the route when MCP is unavailable, unreliable, or not permitted on the target system — for some users it is the only way in, so it is offered as a route, never as a lesser one. Ask it here rather than at implementation time, because the plan and the risk briefing both hang on it: on the abapGit route the agent never connects to SAP before the user's import, so syntax and activation authority stay with the server until then, and **newly authored screen (DYNPRO) or GUI status (CUA) XML carries an import → repair → re-ZIP round trip** the user should expect from the outset.
+7. **Testing scope** — which logic gets test methods, or `none`, under **either paradigm**: in OOP the local classes' methods; in Procedural the pure-computation logic pulled out of the FORMs into `LCL_HELPER` [clean-code-procedural.md § Procedural Testing — Limits and Workarounds].
+8. **Delivery path** — which route the finished code takes into SAP: **through MCP** (the agent writes and activates the objects over the live ADT connection) or **as an abapGit ZIP the user imports themselves** through the abapGit UI ([develop-abapgit](./develop-abapgit.md)). MCP wherever a live connection exists; abapGit where MCP is unavailable, unreliable, or not permitted — for some users the only way in, so a route, never a lesser one. The plan hangs on it: on the abapGit route the agent never connects to SAP before the user's import, so syntax and activation authority stay with the server until then, and **newly authored screen (DYNPRO) or GUI status (CUA) XML carries an import → repair → re-ZIP round trip** — say so wherever that route is asked or shown.
 
-On each dimension you may propose a recommended default (drawn from Phase 1A context + CBO inventory + platform constraints). That proposal belongs to its own slot inside the bundle, shaped per the [plain-language policy](../policies/plain-language.md) — never merge the remaining dimensions into one table under a single approval.
+**Default dispositions:**
 
-**Gate**: every slot in this stage is closed by user confirmation. Do NOT proceed to the dig-out stage until that holds.
+| Dimension | Default disposition |
+|---|---|
+| 1 | From the request |
+| 2 · 3 · 4 | **The technical-choices bundle**, (b): asked once, each slot with its recommendation (Phase 1A context + CBO inventory + platform constraints), minus what the request answers; not sent when it answers all three |
+| 5 | From the request and metadata lookups; a write target → ask, (b) |
+| 6 | (d) — only a value the user said or confirmed; one given in the request is not asked again |
+| 7 | `model` — the acceptance examples the dig-out drafts become the test methods, so the program is checked against what the user approved, not against the code |
+| 8 | Named by the user → `source`. Unnamed, live connection on DEV, no trade-off → MCP, `source`. No connection, or the routes trade off (e.g. no helper route, so MCP cannot write screens and GUI statuses) → ask, (b) |
 
-**Output**: `.sapkit/program/{PROG}/interview.md` — one Q&A block per resolved dimension, and a closing line recording that every slot closed by user confirmation. The dig-out stage below appends its own section to this same file.
+Package, transport, and delivery path always go into the design document's "what will be built".
+
+**Gate**: every dimension in this stage is closed one of the four ways and recorded. Do NOT proceed to the dig-out stage until that holds.
+
+**Output**: `.sapkit/program/{PROG}/interview.md` — one Q&A block per dimension, each with its `Decided by` and Source (the interview-sweep procedure's Step ④), and a closing line recording that every dimension was closed and recorded. The dig-out stage below appends its own section to this same file.
 
 **Enforcement**: the Phase 2 planning step MUST refuse to run where either `module-interview.md` or `interview.md` is missing or incomplete, **and refuse equally where `interview.md` carries no dig-out section** (the existence check is a grep for the `<!-- SAPKIT:DIG-OUT -->` marker, never for a heading string — the heading is rendered in the user's language and would not be found). All of it carries forward into Phase 2, so planning does not re-interview.
 
@@ -339,21 +343,13 @@ Two back-to-back inventory passes feed every downstream phase.
 1. Resolve `<MODULE>` (Phase 1A) and `<PACKAGE>` (Phase 1B dimension 6).
 2. Check whether `.sapkit/cbo/<MODULE>/<PACKAGE>/inventory.json` exists.
    - **Exists** → read it. Extract the `objects[]` array. Treat every entry as a reuse candidate and surface it in Phase 2 / Phase 3 so planning and spec writing prefer the existing asset over creating a new one.
-   - **Does not exist** → offer the user three options in one question. Say this in the user's language, in plain words, with no file paths and no procedure names in what they read:
-     - that the objects already sitting in this package have not been surveyed, so the build has no list of things to reuse and may end up creating something that is already there;
-     - **(A) survey it now** — the recommendation, first: you do it inline, it takes a couple of minutes, and from then on the build prefers what already exists;
-     - **(B) go on without it** — the build proceeds, but it will not know what is already in the package;
-     - **(C) stop here** — the user would rather run the survey on its own first.
-     - **(A) stock now** → Adopt the [sap-stocker](../personas/sap-stocker.md) persona for this step and stock the CBO package `<PACKAGE>` (module `<MODULE>`) per that persona's investigation protocol. On success, re-read the freshly written `inventory.json` and continue to step 3. If stocking is blocked, surface the reason, fall back to option (B), and log `cbo_inventory: "stock_failed: <reason>"`.
-     - **(B) skip** → record `cbo_inventory: "skipped"` in `.sapkit/program/{PROG}/platform.md` and continue.
-     - **(C) cancel** → stop the procedure and let the user run `analyze-cbo-obj` manually.
+   - **Does not exist** → survey it without asking — SAP metadata reads only, never row data — saying in one plain line (no file paths, no procedure names) that you are surveying what already sits in this package so the build reuses it. Adopt the [sap-stocker](../personas/sap-stocker.md) persona and stock the CBO package `<PACKAGE>` (module `<MODULE>`) per its investigation protocol; on success, re-read the fresh `inventory.json` and continue to step 3. If the user says to skip it, record `cbo_inventory: "skipped"` in `.sapkit/program/{PROG}/platform.md`; if stocking is blocked, say why in one line and log `cbo_inventory: "stock_failed: <reason>"`. Either way, continue.
 3. Persist the loaded inventory to `.sapkit/program/{PROG}/cbo-context.md` — one bullet per reusable object: name · type · role · one-line purpose · `reuse_hint`. Phases 2–4 all read this file.
 
 **Customization Inventory Lookup** — runs immediately after the CBO lookup, same resolved `<MODULE>`; output `.sapkit/program/{PROG}/customization-context.md`:
 1. Check whether `.sapkit/customizations/<MODULE>/enhancements.json` and/or `.sapkit/customizations/<MODULE>/extensions.json` exist.
    - **Exists** → read both. Treat every `badiImplementations[]`, `cmodProjects[]`, `formBasedExits[]`, and `appendStructures[]` entry as a reuse candidate.
-   - **Does not exist** → say one line to the user, in their language and in plain words, with no file paths and no procedure names in it: that this module's existing customer enhancements have not been surveyed; that surveying them first means the build extends what is already there instead of adding a second parallel copy of it; and that going on without it is a fine choice if they prefer.
-     If the user chooses to go on, record `customization_inventory: "skipped"` in `.sapkit/program/{PROG}/platform.md` and continue.
+   - **Does not exist** → one plain line — a statement, not a question, no file paths or procedure names: this module's existing customer enhancements have not been surveyed; surveying them first lets the build extend what is there instead of adding a parallel copy; the user can ask for that survey. Unless they do, record `customization_inventory: "skipped"` in `.sapkit/program/{PROG}/platform.md` and continue.
 2. Persist the loaded inventory to `customization-context.md`. One bullet per entry:
    - BAdI impl: `• BAdI {standardName} → existing impl {Z*_CLASS} (impl name: {impl_name}) — reuse target for any new hook into this BAdI`
    - CMOD project: `• SMOD {standardName} → existing CMOD project {Z_PROJECT} — add new components here instead of creating a second project`
@@ -367,12 +363,12 @@ Two back-to-back inventory passes feed every downstream phase.
 
 ### Phase 1B close — project knowledge offer
 
-The interview is where facts get established, so the offer belongs here rather than
-at completion: a run that stalls in implementation would otherwise lose them, and
-Phase 8's hard gate can still send the run back to Phase 6.
+The offer belongs here, where facts get established, not at completion — a run that
+stalls later would otherwise lose them.
 
 If Phase 1A/1B established a business or system fact — a company-specific rule the
-user explained, a legacy table's real grain, a non-obvious status meaning — grep the
+user explained, a legacy table's real grain, a non-obvious status meaning; never a
+`model` entry, since knowledge holds only what the user said or confirmed — grep the
 two knowledge files for its key terms, and only if it is not already recorded offer
 one line — said in the user's language, in plain words, naming no file and no
 procedure: that you noticed something worth keeping (state the fact itself), and
@@ -392,12 +388,12 @@ silently by whoever writes the code.
 Run [interview-sweep](./interview-sweep.md) in its **Full** variant, entered here:
 after Phase 1B closes and **before** Phase 2 starts. That procedure owns the whole
 of it — drawing the program map out of the Phase 1A and 1B answers and having the
-user correct it, enumerating the blanks off the corrected map, asking all of them
-with a recommendation attached, and its stopping criterion. None of it is restated
-here, and nothing about it is optional: a brought-in design document, a
-[deep-interview](./deep-interview.md) brief, or a recorded `KD-`/`KS-` atom changes
-the *form* of an individual question (confirmation restatement instead of a fresh
-ask), never whether the stage runs.
+user correct it, enumerating every blank off the corrected map, closing each one of
+the four ways (asking only what its closed list names), the size check, and its
+stopping criterion. None of it is restated here, and nothing about it is optional:
+a brought-in design document, a [deep-interview](./deep-interview.md) brief, or a
+recorded `KD-`/`KS-` atom closes the blanks it answers as `source`, never whether
+the stage runs.
 
 **Where the record goes.** The stage appends its section to the `interview.md` this
 run already owns, alongside the slot answers — no new file. The section opens with
@@ -410,16 +406,15 @@ this exact marker, alone on its line:
 Do not translate it, reword it, or drop it. It is an HTML comment, so it never
 shows on the rendered page, and it is the machine handle a later step greps for. A
 visible heading follows on the next line, in the user's language like the rest of
-the artifact; the entries under it carry what was asked, what the user answered,
-whether the answer taken was the one recommended, and where it came from
-([interview-sweep](./interview-sweep.md) Step ④).
+the artifact; under it goes one entry per enumerated blank, asked or not, with the
+five fields of [interview-sweep](./interview-sweep.md) Step ④ — `Decided by` among
+them.
 
-Two results of this stage are load-bearing downstream and are worth naming here:
-the **business rules and exceptions** become the design document's rules section,
-and the **acceptance criteria** ("given this input, this result") become both the
-design document's acceptance section and, when testing scope is set (either
-paradigm — Procedural through `LCL_HELPER`), the minimum set of test methods in
-Phase 5.
+Two results are load-bearing downstream: the **business rules and exceptions**
+become the design document's rules part, and the **acceptance criteria** ("given
+this input, this result") become its acceptance part and, when testing scope is
+set (either paradigm — Procedural through `LCL_HELPER`), the minimum set of test
+methods in Phase 5.
 
 **Gate**: Phase 2 does not start until the stopping criterion holds and the marked
 section exists in `interview.md`.
@@ -433,6 +428,7 @@ If `.sapkit/RULES.md` (written by the [lesson](./lesson.md) procedure) exists, r
 - **Inputs (mandatory read before planning)**: `module-interview.md` (business context, standard-SAP rejections, reference assets) AND `interview.md` (technical decisions **and its dig-out section** — the business rules, exception handling, and acceptance examples). **Refuse to plan where either file is missing, or where `interview.md` carries no `<!-- SAPKIT:DIG-OUT -->` marker** — planning without the dug-out rules is planning against assumptions. Reconcile all of it — if a Phase 1B technical choice contradicts a Phase 1A business rule or a dug-out rule (e.g., chose custom Z-table when the consultant proposed standard CDS), raise the conflict back to the user before producing `plan.md`.
 - **CBO reuse gate (mandatory when `cbo-context.md` exists)**: before designing any new Z-object (table / structure / class / FM / data element), scan `cbo-context.md` for a reuse candidate. Default to reuse when role + FK pattern + purpose overlap. Every new-object proposal in the plan must include a one-line justification of why no CBO candidate fits.
 - **Customization reuse gate (mandatory when `customization-context.md` exists)**: before proposing a new BAdI implementation, CMOD component, form-based user-exit FORM, or append structure, scan `customization-context.md` for an existing customer asset covering the same `standardName` / base table. Default to extending the existing asset. Every new-enhancement/extension proposal in the plan must include a written justification of why no customization candidate fits (follow [customization-lookup.md](./customization-lookup.md)). Creating a second parallel impl when one already exists is a MAJOR finding in Phase 6.
+- **Reuse decides how a need is built, never what the user asked for.** Where a feature the user named looks like an existing asset, first say back in plain words what that feature does on screen and check that reading with the user; only then map it to the asset. Every reuse match goes under "What I decided for you" in the design document — the asset's name and one line of why, above all where the program writes to an existing table.
 - Apply shared conventions: [include-structure.md](../knowledge/abap/conventions/include-structure.md), and the naming rules in the conventions note (Shared Conventions above)
 - **Consultant consultation (mandatory when requirements touch SAP business configuration)**:
   - Name the affected SAP module(s) off the interview output (SD / MM / FI / CO / PP / PS / QM / PM / WM / HCM / TM / TR / Ariba / BW / BC)
@@ -467,26 +463,39 @@ cannot be in a language they read at half speed. A term of art carries its meani
 the first time it appears — `term(meaning)` — per the
 [plain-language policy](../policies/plain-language.md).
 
-**The front section comes first, before any technical section.** Five parts, in
+**The front section comes first, before any technical section.** Six parts, in
 this fixed order. It is not a summary written afterwards; it is the face of what
-the interview and the dig-out stage established, and it is the part a business
-reader can check on their own.
+the interview and the dig-out stage established, it is the part a business
+reader can check on their own, and it is what the approval gate shows in the chat.
 
 1. **At a glance** — what this is, who it is for, when it runs, and input →
    output. Around five lines; short enough to read standing up.
-2. **What was decided, and why** — the decisions in plain words, each with the
-   reason behind it, **including the standard SAP alternatives that were put on
-   the table and turned down, and why** (Phase 1A dimension 6). Where a dimension
-   was resolved as "chose X over Y", the choice and its rationale belong here.
-3. **Business rules and exceptions** — the dig-out result: an "in this case, do
+2. **What was decided, and why** — the decisions the user made or a source
+   settled (a `KD-` atom or a document section shown as the grounds), in plain
+   words, each with the reason behind it, **including the standard SAP
+   alternatives that were put on the table and turned down, and why** (Phase 1A
+   dimension 6). Where a dimension was resolved as "chose X over Y", the choice
+   and its rationale belong here.
+3. **What I decided for you** — the `model` decisions, rendered under a title in
+   the user's language; what goes in and in what order is set by the
+   interview-sweep procedure's section of that name.
+4. **Business rules and exceptions** — the dig-out result: an "in this case, do
    this" list, one line per rule, drawn from the dig-out section of
    `interview.md`.
-4. **Acceptance criteria** — the worked examples in the shape "given this input,
-   this result", so the finished program is checked against something the user
-   wrote rather than against the code.
-5. **What will be built, in human words** — the shape of the delivery in one or
-   two lines: *one report, seven includes, one screen, transport X*. Not the
-   object table; that is §4 below.
+5. **Acceptance criteria** — one or two worked examples in the shape "given this
+   input, this result", drafted by you from the cases exchanged in the interview,
+   with invented representative values or the user's own material — never built
+   by reading real rows — so the finished program is checked against something
+   the user approved rather than against the code.
+6. **What will be built, in human words** — the shape of the delivery in one or
+   two lines (*one report, seven includes, one screen*), and always the
+   **package, the transport, and the delivery path** — on the abapGit route also
+   the target system (SID · client) and its DEV-tier confirmation. Not the object
+   table; that is §4 below.
+
+**The writer's self-check.** Before the gate, check every `Decided by: model`
+entry in `module-interview.md` and `interview.md` that falls within part 3's scope
+against part 3; put in any that is missing. Nothing else checks it.
 
 The technical sections follow underneath. Headings below are shown in English
 because this is product instruction — render them in the user's language:
@@ -495,21 +504,12 @@ because this is product instruction — render them in the user's language:
 # Program Spec: {PROG_NAME}
 
 ## At a glance
-What / who / when / input → output. ~5 lines.
-
 ## What was decided, and why
-Each decision in plain words with its reason, including the standard SAP
-alternatives weighed and why each was turned down.
-
+## What I decided for you
 ## Business rules and exceptions
-The dig-out result — "in this case, do this", one line per rule.
-
 ## Acceptance criteria
-"Given this input, this result" — the worked examples.
-
 ## What will be built
-One or two lines in human words (e.g. one report, seven includes, one screen,
-transport X).
+(The six front-section parts, as described above.)
 
 ---
 
@@ -556,52 +556,43 @@ rationale live in "What was decided, and why" above, not here.
 
 ## Spec Approval Gate (human gate)
 
-Once the interview and the dig-out stage close (every slot confirmed by the user), Phase 2 has produced `plan.md`, and Phase 3 has produced `spec.md`, this gate MUST run before any `Create*` / `Update*` call.
+Once the interview and the dig-out stage close (every dimension and blank closed and recorded), Phase 2 has produced `plan.md`, and Phase 3 has produced `spec.md`, this gate MUST run before any `Create*` / `Update*` call. What it shows, its one question, what counts as approval, and how changes are handled are set by the [approval-gates policy](../policies/approval-gates.md) Gate A; the steps below apply it and never restate it in a narrower form.
 
 Required steps:
-1. **Display the whole document in the chat** — the front section *and* the full
-   technical detail, not an excerpt and not a link. The user is signing the whole
-   file, and they cannot sign what they have not been shown. Surface the file path
-   as well, for reading it later. Then add **one statement line — not a
-   question**: you can make an easy-to-read HTML copy of it and open it in their
-   browser, if they just say so ([HTML copy of the design document](#html-copy-of-the-design-document-on-request)
-   below). That line adds no question: the gate still asks **exactly one**.
+1. **Display the front section in the chat** — all six parts — with the file path
+   and Gate A's two statement lines, neither a question: the technical part is in
+   the file and is expanded in the chat whenever the user asks, and an
+   easy-to-read HTML copy can be made and opened in their browser
+   ([HTML copy of the design document](#html-copy-of-the-design-document-on-request)
+   below). Approval still binds the whole file.
 2. **Block all further progress** — no `CreateProgram`, `CreateClass`,
    `CreateInclude`, or any other `Create*` / `Update*` call may happen — until the
-   user approves. What counts as approval is set by the
-   [approval-gates policy](../policies/approval-gates.md) Gate A and is not
-   restated here in a narrower form. In short: **any clearly affirmative answer is
-   approval**, in whatever language and phrasing the user chose; there is no
-   keyword list to match against. An **ambiguous** answer — enthusiasm or
-   impatience without a decision — is not yet approval: ask back **exactly once**,
-   then judge that answer by the same standard. **Silence, or moving on to another
+   user approves: **any clearly affirmative answer**, in whatever language and
+   phrasing, with no keyword list; an **ambiguous** one is asked back **exactly
+   once** and that answer judged the same way; **silence, or moving on to another
    topic, is not approval.**
 3. A **change request is a design edit, not a verdict on the gate**: revise the
-   document, re-display it in full, and ask again. Never silently fold the
-   comments in and continue.
+   document, re-display its front section, and ask again. Never silently fold the
+   comments in and continue. A corrected "What I decided for you" item turns
+   `user` in the record. A transport or package the user changes themselves
+   follows Gate A's exception for it.
 4. Only after approval:
    - Append the `## Approval` section to `spec.md`, recording **the user's actual
      words, verbatim** — not a keyword, not a normalized form, not a translation.
    - Compute the SHA-256 of the approved `spec.md` and write `.sapkit/program/{PROG}/approval.json` conforming to [schemas/approval.schema.json](./schemas/approval.schema.json) — `approval_phrase` carries those same verbatim words. This binds the approval to the exact spec content (`spec_sha256`) AND the target system (`sid` / `client` / `tier` from the active connection profile in `.sapkit/sap.env` / `.sapkit/config.json`, plus the `transport` from Phase 1B dimension 6).
    - Record `state.json.phases.3_5_mode_gate.status = "completed"` **at this
-     moment** — the approval is what satisfies the gate Phase 4 checks, not an
-     answer to the Phase 3.5 briefing. (Why it is keyed here: see the Phase 3.5
-     Enforcement Contract.)
-   - Then move to Phase 3.5. **Do not ask a second "shall I proceed?"** — the
-     approval answer already was that go-ahead.
+     moment** — the approval is what satisfies the gate Phase 4 checks (Phase 3.5
+     Enforcement Contract).
+   - Then go through Phase 3.5's silent run-settings step straight into Phase 4.
+     **Do not ask a second "shall I proceed?"** — the approval answer already was
+     that go-ahead.
 
-What the user is asked, at this gate — say this in the user's language, in plain
-words, and do not paste the element list itself:
-
-- that the design document is ready and is shown in full above;
-- that reading it end-to-end is worth the couple of minutes, because it is what
-  the build follows;
-- that saying yes starts the build on SAP;
-- that anything they want changed should be said instead, and the document comes
-  back revised.
-
-That is the gate's one question. The HTML-copy line from step 1 stands next to it
-as a statement and is never asked as a second question.
+The gate's one question — in the user's language, in plain words, never the
+element list pasted — covers: the design document is ready and its front section
+is shown above; saying yes starts the build on SAP; the build may stop and ask at
+a few points along the way, so they should stay nearby; anything they want changed
+should be said instead, and the document comes back revised. The two statement
+lines from step 1 are never asked as second questions.
 
 **Enforcement contract** — Phase 4 MUST refuse to run if any of the following is true:
 - `.sapkit/program/{PROG}/spec.md` does not exist
@@ -609,15 +600,15 @@ as a statement and is never asked as a second question.
 - `approval.json` is missing, does not validate against [schemas/approval.schema.json](./schemas/approval.schema.json), or its `spec_sha256` no longer matches the current `spec.md` (meaning a change arrived post-approval — needs re-approval)
 - `approval.json`'s `sid` / `client` do not match the currently connected system
 
-**Rationale**: the spec is the contract between user intent and AI execution. Create ABAP objects (tables, classes, programs) on the SAP system without that contract visible and signed off, and what follows is: unexpected objects in the user's package/transport, naming conventions out of step with team standards, business logic subtly off the actual requirements, and generated code that is hard to justify in code review. The 30–60 seconds of spec reading + approval buys back hours of "oh no, that's not what I meant, please delete all of this and start over".
+**Rationale**: the spec is the contract between user intent and AI execution. Without it signed off, unexpected objects, off-standard names, and subtly wrong logic land in the user's package — a minute of approval buys back hours of "that's not what I meant, delete all of this".
 
 ### HTML copy of the design document (on request)
 
 `spec.md` stays the document of record. The HTML copy is generated from it so the
 user can read it comfortably or forward it by mail or chat as one file that opens
 offline. Nothing binds to the copy: approval stays bound to the SHA-256 of
-`spec.md` alone, the copy is never hashed, and it never replaces showing the whole
-document in the chat at the gate. Offer it only as the step-1 statement line —
+`spec.md` alone, the copy is never hashed, and it never replaces showing the front
+section in the chat at the gate. Offer it only as the step-1 statement line —
 never ask about it up front, and never make it unasked.
 
 - **Making it.** Use the [HTML renderer](../../tools/spec/md-to-html.mjs):
@@ -663,83 +654,51 @@ never ask about it up front, and never make it unasked.
   the file name's `-<lang>` suffix if it carries one, else the language of the
   document body, else the conversation language.
 
-## Phase 3.5 — Go-Ahead Briefing (between spec approval and Phase 4)
+## Phase 3.5 — Silent run-settings step (between spec approval and Phase 4)
 
-The number **3.5** is kept because other documents point at it. What changed is
-what happens here: this is no longer a mode menu. It is **one screen that tells
-the user what is about to happen and carries exactly one question** — the
-permission offer in Step 1. Everything else on the screen is a statement.
+The number **3.5** is kept because other documents point at it. Nothing here is
+shown or asked: the approval already was the go-ahead, so the run moves from the
+gate straight into Phase 4. At most one statement line that the build is starting
+— never a question.
 
-### Step 1 — The briefing (one screen, one question)
+### Step 1 — Resolve and record the run settings
 
-Say all of this in the user's language, in plain words, in this order. Only (a)
-is a question; the rest are told, not asked.
+Resolve these without asking and write them to `.sapkit/program/{PROG}/state.json`,
+with the phase timestamps (schema below):
 
-**(a) The permission offer — Claude Code only, and only in the main conversation.**
-A delegated worker never makes this offer. Ask, yes or no, whether to pre-allow
-the SAP tools this build needs, so the run does not stop on a permission prompt
-for every object it writes. Carry the honest caveat with it: **whether it takes
-effect inside this same session is unmeasured** — if a prompt still appears,
-allow it once, and from the next session at the latest it will not appear again.
+- **`execution_mode`** — `auto`; `manual` or `hybrid` only once the user asks for
+  step-by-step confirmation (Step 2).
+- **`execution_owner`** and **`selection_source`** — who implements Phase 4, by
+  [development-loop.md](../policies/development-loop.md)'s deterministic rule for
+  Full: an owner the user stated (now or later, or a standing session instruction)
+  → `explicit`; otherwise `default` — `delegated` where this session can call a
+  named worker without user action (Claude: the bundled `sapkit:sap-worker`), else
+  `main`. The test is capability right now, not a worker file on disk. Never drop
+  an explicit `delegated` silently — if no worker can be launched, say so and wait
+  for direction. When a launch fallback later diverges, record `effective_owner`.
+- **`delivery_path`** — `"mcp"` or `"abapgit"`, from the Phase 1B dimension 8
+  record in `interview.md` (already shown in "what will be built"; never re-asked
+  here). Every branch from Phase 4 onward reads it from `state.json`.
 
-On **yes**, merge the subset list at `interactive/adapters/claude/permissions-build.json`
-into the project's `.claude/settings.local.json` under `permissions.allow`:
+### Step 2 — Step-by-step confirmation, when the user asks for it
 
-- **Additive merge only.** Add entries that are absent. Never delete an existing
-  entry, never reorder the list, never rewrite an entry the user put there.
-- **Count before and after.** If the entry count drops, the merge went wrong —
-  roll it back to the file as it was and say so.
-- **Report dead prefixes.** An entry in the subset list matching no tool the
-  build will actually call is reported, not silently merged over.
+Never offered up front. Whenever the user asks to confirm each step, set
+`execution_mode` to `manual` (confirm before each of Phases 4–8) or `hybrid` (run
+Phase 4, confirm before each of Phases 5–8); it applies from the next step
+boundary. `auto` runs them all (Phase 7 only on a failure). The stop list below
+applies under every mode. What `manual` / `hybrid` add is ONLY one short message
+between steps, in plain words with no phase numbers or field names: what just
+finished, in one line of effect; what comes next; and the three answers — go on ·
+skip this one, where the step can legitimately be skipped (the test run when
+nothing is in scope, the troubleshooting step when nothing failed) · stop here and
+save. A step that cannot be skipped re-asks rather than accepting "skip". On "stop
+here and save", record the current phase in `state.json` and exit; the next run
+resumes from it.
 
-On **no**, change nothing and continue; the run then stops at each permission
-prompt, which is a slower run, not a worse one.
+### The stop list — closed, and it is these seven
 
-On **Codex and Antigravity this offer does not exist** — replace it with a
-one-line notice, not a question: sapkit has no allow-list to merge on those
-hosts, per-call approval is the host's own user setting, and the two real-data
-tools ask everywhere regardless.
-
-**(b) What the allowance changes, and what it does not.** Two different things,
-and the user needs both — a briefing that gives only the first tells them the run
-will never pause when in fact it still will:
-
-- **Where *this run* stops and asks them** — the closed list in (c). With the
-  allowance in place no permission prompt appears while the build writes to SAP,
-  so the places in (c) are the only places the run pauses. Ask them to stay nearby
-  for those.
-- **Where their *host's own* approval window still appears, allowance or not** —
-  the subset list that gets merged deliberately leaves out deleting anything,
-  creating or releasing a transport, creating a package, running anything on the
-  system, and the two tools that read real business data. Saying yes does not
-  pre-allow those: if one is ever reached, the host asks in its usual way, on top
-  of whatever (c) already requires. Say it as effect — *deleting, transports, new
-  packages, running things, and reading real data are not covered by this; you
-  will still be asked* — and not as a list of tool names.
-- **Count before you say it (Claude Code only — the same host as (a)).** "You
-  will still be asked" is true only for a family the user has not already allowed
-  on their own. Before the briefing, read the settings the host will apply — the
-  project's `.claude/settings.local.json` and `.claude/settings.json`, and the
-  user-level `~/.claude/settings.json` — and judge each left-out family. (On Codex
-  and Antigravity there is nothing to count: say instead that whether those
-  families ask is the host's own setting.)
-  - A server-wide rule (`mcp__plugin_sapkit_sap` or `mcp__plugin_sapkit_sap__*`)
-    allows every family at once, and so does `defaultMode: "bypassPermissions"`.
-    Under either, a `deny` rule naming a tool still wins, and an `ask` rule wins
-    over an `allow`.
-  - A family nothing allows: say *you will still be asked*. A family the user
-    already allowed: say that instead — *your own settings already allow deleting
-    (N entries), so that will not ask either* — and leave those entries alone; the
-    merge is additive and never removes them.
-  - Real data is the exception to "will not ask either": even where the user's
-    settings allow the two real-data tools, the run itself still stops before
-    every real-data read (the stop list in (c)). Say so.
-
-That distinction is what makes "nothing outside (c) stops the run" true rather
-than false: (c) is where **this procedure** stops to ask, and the excluded actions
-are where **the host** asks.
-
-**(c) The stop list — closed, and it is these seven.** The run stops when:
+Not read out in advance: each one, when it happens, says why the run stopped — as
+effects, not policy grades, phase numbers, or tool names. The run stops when:
 
 1. **it needs to read real business data out of a table** — every single time,
    with the scope, the fields, and the row cap shown first, and never in a
@@ -762,108 +721,21 @@ are where **the host** asks.
    the run stops there and says what diverged rather than reporting the work
    finished.
 
-Where the user takes (d)'s opt-in, each step is confirmed as well. Otherwise
-nothing outside these seven stops the run. Say them as effects, not as policy
-grades, phase numbers, or tool names.
+Beyond these seven (and step-by-step confirmation, where the user asked for it)
+nothing stops the run. The host's own approval window still appears, unchanged,
+for deleting anything, transport lifecycle actions, creating a package, running
+anything on the system, and the two real-data tools; stop 1 holds before every
+real-data read even where the user's settings allow those tools.
 
-**These seven are build stops.** The offers that close a finished run — keeping a
-recurring root cause as a lesson, keeping a newly established fact as project
-knowledge — are not among them and are not exempt from them either: they come
-**after** the work is done, they never gate a build step, and the user declining
-one changes nothing about what was built. Do not add them to the list the user is
-shown, and do not treat them as violating it.
-
-**(d) One line: if they would rather confirm each step, they say so now.** That
-opt-in is the whole of what the old mode menu offered; it is now one sentence
-inside this screen.
-
-**(e) One plain line on who implements it** — a delegated worker with your review,
-or you building it directly, resolved per Step 1b below. The user can change it
-in the same answer.
-
-**(f) One plain line restating the delivery path** — straight through the SAP
-tools, or an abapGit ZIP they import themselves (Step 1c below).
-
-### Step 1b — Ownership Resolution (deterministic — no separate prompt)
-
-`execution_mode` records whether the user opted into step-by-step confirmation at
-Step 1 (d). `execution_owner` is the separate
-question of **who implements Phase 4** ([development-loop.md](../policies/development-loop.md)).
-Resolve it deterministically before displaying the Step 1 briefing — there is no standalone
-ownership question:
-
-1. An owner the user stated for this run (or a standing session instruction) →
-   `selection_source: explicit`.
-2. Otherwise the default: **`delegated` when the current adapter can invoke a named
-   worker without user action** (Claude adapter: the bundled `sapkit:sap-worker`
-   subagent); **`main` when launching a worker needs manual user action** (Codex /
-   Antigravity: a fresh session) or no worker mechanism exists →
-   `selection_source: default`. The test is capability — can this session actually
-   call a worker right now — not whether a worker file exists on disk.
-
-The resolved value is surfaced as Step 1's line (e), so the
-user can override it in the same reply; an override is recorded as `explicit`.
-**Never dispatch a worker or start Phase 4 before the briefing has been shown, and —
-where it carries the permission question — before the user has answered it.** Never drop an explicit `delegated` silently — if the environment
-cannot launch a worker, say so and wait for direction ([development-loop.md](../policies/development-loop.md)
-"Harness-neutral fallback"). How a worker is launched is adapter-specific: the
-"구현 위임" section of [adapters/claude/README.md](../../adapters/claude/README.md),
-[adapters/codex/README.md](../../adapters/codex/README.md), or
-[adapters/antigravity/README.md](../../adapters/antigravity/README.md) owns the exact
-invocation.
-
-### Step 1c — Delivery Path (restate and persist — never re-asked here)
-
-`execution_mode` records the step-by-step opt-in; `execution_owner` sets who implements
-Phase 4. The **delivery path** is a third, orthogonal axis: which route the finished code
-takes into SAP. It was already decided by the user at **Phase 1B dimension 8**, so Phase 3.5
-confirms and persists it — it does not re-ask it.
-
-Read the dimension 8 answer out of `interview.md` and restate it as Step 1's line (f), in
-plain words and with no field names — that the finished code goes straight into SAP through
-the tools, or that it comes as an abapGit ZIP the user imports themselves and nothing here
-connects to SAP. The user sees which route Phase 4 is about to take while the briefing is
-still in front of them. A user who changes their mind in that reply changes the dimension 8
-answer: update `interview.md` accordingly before persisting.
-
-### Step 2 — Persist Selection
-
-Write the outcome to `.sapkit/program/{PROG}/state.json` under `execution_mode` — `auto` unless the user took the step-by-step opt-in at Step 1 (d), in which case `manual` (or `hybrid` where they asked to confirm only from the checks onward). Record the permission answer's effect too where it changed `.claude/settings.local.json`. Also record the resolved `execution_owner` and its `selection_source` (`explicit` | `default`) alongside it; when a launch fallback later diverges from the resolved value, record `effective_owner` too. Write the confirmed delivery path as `delivery_path` — `"mcp"` or `"abapgit"` — in the same object; every branch from Phase 4 onward reads it from there, not from `interview.md`. Also log phase timestamps here (see the state.json schema below).
-
-### Step 3 — What each recorded value means
-
-| `execution_mode` | Phase 4 | Phase 5 | Phase 6 | Phase 7 | Phase 8 |
-|------|---------|---------|---------|---------|---------|
-| `auto` (default) | run | run | run | run on fail | run |
-| `manual` | confirm before | confirm before | confirm before | confirm before | confirm before |
-| `hybrid` | run | confirm before | confirm before | confirm before | confirm before |
-
-`auto` is what the run takes when the user does not opt in at Step 1 (d). The stop
-list in Step 1 (c) applies in every row — it is not what this table governs. What
-the user sees in `manual` / `hybrid` is ONLY the step-to-step confirmation.
-
-### Step 4 — The step-by-step confirmation, where the user opted into it
-
-Where `execution_mode` is `manual` or `hybrid`, say this between steps in the
-user's language, in plain words — one short message, no phase numbers, no field
-names:
-
-- **what just finished**, in one line of effect (*"the seven includes and the main
-  program are created, syntax is clean, and everything is active"*);
-- **what comes next**, in one line;
-- and the three answers available: go on · skip this one, where it is a step that
-  can legitimately be skipped (the test run when nothing is in scope for it, the
-  troubleshooting step when nothing failed) · stop here and save, to pick up later.
-
-A step that cannot be skipped re-asks rather than accepting "skip". On "stop here
-and save", record the current phase in `state.json` and exit; the next run resumes
-from it.
+**These seven are build stops.** The closing offers — keeping a recurring root
+cause as a lesson, a newly established fact as project knowledge — are not among
+them and not exempt from them: they come **after** the work is done, never gate a
+build step, and declining one changes nothing about what was built.
 
 ### Enforcement Contract
 
 - Phase 4 MUST refuse to run if `state.json.phases.3_5_mode_gate.status != "completed"`. The key name `3_5_mode_gate` is kept for resume compatibility with runs recorded under the old name.
-- **That key is recorded `completed` at the approval moment** — when the user approves the design document — **not when the briefing is answered.** The briefing carries a question only on Claude Code; on Codex and Antigravity (a) is a notice and the screen holds nothing to answer, so a gate keyed to an answer would never complete and would stall those runs for good. Keying it to the approval keeps one rule for all three hosts.
-- Showing the briefing is still mandatory on every host, and where it *does* carry the permission question, **wait for that answer before dispatching a worker or writing to SAP**. That wait is a step of this phase; it is not the gate Phase 4 tests.
+- **That key is recorded `completed` at the approval moment** — when the user approves the design document — one rule for all three hosts.
 - If `execution_mode` is `auto` and a step transition happens, do NOT prompt — a prompt is a bug.
 - If `execution_mode` is `manual` / `hybrid`, do NOT run ahead — missing the confirmation is a bug.
 
@@ -880,8 +752,7 @@ Implementation runs under the `execution_owner` resolved at Phase 3.5 (`main` | 
   the user's full package export, the mirror discipline, the offline checks, and the
   whole-package ZIP build — and this procedure does not restate any of it. Enter it as its
   **Entry A**, which inherits these `.sapkit/program/{PROG}/` artifacts unchanged. Two things
-  carry into that branch and are worth naming because they are easy to drop when the work moves
-  to another document: the `execution_owner` resolved at Phase 3.5 **still applies** (a
+  carry into that branch: the `execution_owner` resolved at Phase 3.5 **still applies** (a
   delegated worker can do the mirror and ZIP work under the same contract — control artifacts
   stay main-only, and the worker is never its own reviewer), and **the approved spec is still
   the contract** (`approval.json.spec_sha256` binds Phase 6 exactly as it does on the MCP path).
@@ -889,8 +760,7 @@ Implementation runs under the `execution_owner` resolved at Phase 3.5 (`main` | 
   `.sapkit/program/{PROG}/verification-offline.json` per
   [schemas/verification-offline.schema.json](./schemas/verification-offline.schema.json), not
   `verification.json` — see Phase 6 step 1.
-- **`"mcp"` → run the flow below.** It is the MCP path in full and its meaning is unchanged;
-  it simply now runs under a stated condition rather than as the only possibility.
+- **`"mcp"` → run the flow below.**
 
 Flow when `delivery_path == "mcp"` (source-first, single syntax check on the main program, batch activation):
 1. Generate ALL include sources locally first, from the approved spec + the mandatory main-program template — [zsapkit_oop_ex.prog.abap](../knowledge/abap/templates/oop-sample/zsapkit_oop_ex.prog.abap) (OOP) or [main-program.abap](../knowledge/abap/templates/procedural-sample/main-program.abap) (Procedural) — as the starting skeleton. When testing scope is set (either paradigm — in Procedural the tests target `LCL_HELPER`), the `{PROG}_tst` test-class include is part of this initial batch. Run the bundled checker's 13-rule offline analysis on these sources before step 2 (`node "<plugin root>/checker/sapkit-checker.bundle.cjs" analyze <file> --format json`) — an optional local check that needs no install; on the Claude adapter the `offline-code-analysis` hook runs it automatically after each source write ([troubleshooting §7](troubleshooting.md#7-sapkit-checker--local-offline-analysis-bundled)).
@@ -917,12 +787,15 @@ Record the user's answer in `environment_context.approved_deviations[]` of
 reviewer does not re-flag it), and **carry on**.
 
 **The exception**: a deviation that changes the **object list** or the **transport**
-goes back through the design document — revise it, re-display it in full, and take
-approval again. That edit changes the hash, so the earlier approval is void anyway,
-and a user who approved seven objects on one transport has not approved eight on
-another.
+goes back through the design document — revise it, re-display its front section,
+and take approval again. That edit changes the hash, so the earlier approval is
+void anyway, and a user who approved seven objects on one transport has not
+approved eight on another. A transport or package the **user** changes themselves
+follows the approval-gates policy Gate A's exception for it instead (before
+anything is written: record and carry on; after: say which objects sit on the old
+value and ask).
 
-Only where the user opted into step-by-step confirmation (Phase 3.5 Step 1 (d)):
+Only where the user asked for step-by-step confirmation (Phase 3.5 Step 2):
 confirm before starting this phase; do NOT interrupt mid-flow once started.
 
 **Close this phase with a one-line progress report** — stated, not asked. What was
@@ -939,7 +812,7 @@ Adopt the [sap-qa-tester](../personas/sap-qa-tester.md) persona for this step.
 
 **When running**:
 - The test class include (`{PROG}_tst`) should already be there from Phase 4 — this phase only writes test methods and runs them.
-- **Where the approved document carries acceptance-criteria examples, those examples are the minimum set of test methods** — under either paradigm. One example, one test method — that is the floor, not the ceiling; add whatever else the code needs. An acceptance example with no test method behind it is a gap in this phase, because the example is the one check the user wrote themselves.
+- **Where the approved document carries acceptance-criteria examples, those examples are the minimum set of test methods** — under either paradigm. One example, one test method — that is the floor, not the ceiling; add whatever else the code needs. An acceptance example with no test method behind it is a gap in this phase, because the example is the one check the user approved.
   - **An example no test method can hold is documented instead** — screen flow, a database read, anything that is not pure computation (in Procedural code, whatever stays in the FORMs rather than in `LCL_HELPER`). Carry it into the program's header comment block and into the completion report, in the same "given this input, this result" shape. Documented, not silently dropped.
 - Call `RunUnitTest` → `GetUnitTestResult`. The test classes live in `{PROG}_tst`, which belongs to the program, not to a class — so the container is the main program: `tests: [{container_class: "{PROG}", test_class: "<the LTCL_… class>"}]` **with `container_type: "program"`**. Without it the run is addressed to a class of that name; engine 1.5.1+ refuses that run as "selected no test class" and names the fix, older bundles answered `success: true` over an empty result. Either way nothing ran — never record it as PASS.
 - On FAIL: fix production code (not tests) → re-activate → re-run (loop until green or 3 attempts)
@@ -1194,9 +1067,9 @@ Only where the user opted into step-by-step confirmation: confirm before writing
 {
   "prog": "ZFI_...",
   "execution_mode": "auto | manual | hybrid (default 'auto' — a resumed run with the key missing reads as 'auto')",
-  "execution_owner": "main | delegated (resolved deterministically at Phase 3.5 Step 1b — 'auto' does not exist in this procedure)",
+  "execution_owner": "main | delegated (resolved deterministically at Phase 3.5 Step 1 — 'auto' does not exist in this procedure)",
   "selection_source": "explicit | default",
-  "delivery_path": "mcp | abapgit (confirmed and persisted at Phase 3.5 Step 1c from Phase 1B dimension 8; absent = 'mcp')",
+  "delivery_path": "mcp | abapgit (persisted at Phase 3.5 Step 1 from Phase 1B dimension 8; absent = 'mcp')",
   "effective_owner": "main | delegated (optional — recorded only when a launch fallback diverges from execution_owner)",
   "phases": {
     "0_preflight":   { "status": "completed", "ts": "2026-04-18T10:00:00Z" },
@@ -1218,16 +1091,18 @@ Only where the user opted into step-by-step confirmation: confirm before writing
 
 Two notes on that object:
 
-- **`execution_mode` defaults to `auto`.** It is `manual` or `hybrid` only where the user took the step-by-step opt-in at Phase 3.5 Step 1 (d). A run whose `state.json` has no `execution_mode` at all reads as `auto` — do not re-ask for it.
-- **`3_5_mode_gate` keeps its key name** even though the step it guards is now the go-ahead briefing. Renaming it would make every run recorded under the old name unresumable, and the key is internal — the user never sees it. It is recorded `completed` **at the approval moment**, not when the briefing is answered: the briefing carries no question on Codex or Antigravity, so keying it to an answer would leave those runs permanently short of the gate (Phase 3.5 Enforcement Contract).
+- **`execution_mode` defaults to `auto`.** It is `manual` or `hybrid` only where the user asked for step-by-step confirmation (Phase 3.5 Step 2). A run whose `state.json` has no `execution_mode` at all reads as `auto` — do not re-ask for it.
+- **`3_5_mode_gate` keeps its key name** even though the step it guards is now the silent run-settings step: renaming it would make every run recorded under the old name unresumable, and the key is internal. It is recorded `completed` **at the approval moment** (Phase 3.5 Enforcement Contract).
 
 ## Resume Behavior
 
 On a subsequent invocation for the same `{PROG}`:
-1. Where `state.json` exists, skip the Phase 0–3.5 re-prompting; a missing `execution_mode` reads as `auto`. **Where `interview.md` carries no `<!-- SAPKIT:DIG-OUT -->` section** — a run from before the dig-out stage existed — the resume point decides what happens: **before approval**, run the dig-out now (planning has not happened, so nothing is invalidated by what it turns up); **after approval**, proceed without it and add one line to the completion report saying this run was designed without the dig-out stage. Going back to planning there would change the design document, void the approval, and cost the user a second approval on work already built.
-2. If that `state.json` lacks `execution_owner` (a pre-0.5.3 run), resolve it once per Phase 3.5 Step 1b, announce the result in one line, and record it with its `selection_source` before continuing. A persisted owner is honored as-is — never re-derived on resume.
+1. Where `state.json` exists, skip the Phase 0–3 re-prompting; a missing `execution_mode` reads as `auto`. **Where `interview.md` carries no `<!-- SAPKIT:DIG-OUT -->` section** — a run from before the dig-out stage existed — the resume point decides what happens: **before approval**, run the dig-out now (planning has not happened, so nothing is invalidated by what it turns up); **after approval**, proceed without it and add one line to the completion report saying this run was designed without the dig-out stage. Going back to planning there would change the design document, void the approval, and cost the user a second approval on work already built.
+2. If that `state.json` lacks `execution_owner` (a pre-0.5.3 run), resolve it once per Phase 3.5 Step 1, announce the result in one line, and record it with its `selection_source` before continuing. A persisted owner is honored as-is — never re-derived on resume.
 3. If that `state.json` lacks `delivery_path` — a run from before the delivery-path dimension existed — it is **read as `"mcp"`**, because that is the only path such a run could have taken. State that reading once in the resume line rather than leaving it inferred, and write the value in before continuing.
 4. Find the first phase whose `status != "completed" && status != "skipped"` — resume from there.
 5. Under `auto` state the resume point in one line and carry on — stated, not asked. Only where the user opted into step-by-step confirmation (`manual`/`hybrid`) is that line a question. Where item 1's dig-out rule applied, say which of its two branches was taken, in plain words.
+
+Records from before `Decided by`: an interview or dig-out entry without it reads as `user`. A design document without the "What I decided for you" part, resumed **before approval**, is rewritten in the six-part form before the gate; resumed **after approval**, the run proceeds as recorded.
 
 Restarting a phase (re-running one already completed) requires the user to delete the corresponding `state.json` entry explicitly — the pipeline does not re-run a completed phase on its own.
