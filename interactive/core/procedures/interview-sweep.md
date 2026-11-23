@@ -281,7 +281,8 @@ user's behalf**. Observably, both of these hold:
 
 1. Every blank enumerated in Step ② is closed as `user`, `source`, or `model`, and
    recorded.
-2. No blank on the closed list (Step ③) was closed by you, and every `model` entry
+2. No closed-list blank (Step ③) was closed by you — bar (b)/(c) handed over
+   under "just decide for me" — and every `model` entry
    within the scope of "What I decided for you" appears there.
 
 Question count, elapsed turns, and impatience move neither.
@@ -363,7 +364,8 @@ rather than to the ceremony.
   type and length as the last resort). A class, a function module, or a CDS view
   gets the blanks its own shape raises; the kinds in Step ② still name where to
   look.
-- **Steps ① and ② compress but do not vanish.** The map is a sentence or two —
+- **Steps ① and ② compress but do not vanish**; Step ③′ counts what the object
+  holds (fields, methods). The map is a sentence or two —
   what this object is for, who or what uses it, what it holds or does — and the
   blanks come off it the same way.
 - **The stopping criterion is unchanged.** It is the one above.

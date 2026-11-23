@@ -1,6 +1,6 @@
 ---
 name: deep-interview
-description: A step-by-step deep interview that pins down unclear SAP requirements before build work. Use when scope, business rules, or data sources are still unsettled ahead of create-program or other build/spec procedures — questions arrive in small bundles, only what the user alone can answer is asked while the rest is decided and shown for correction, and the run produces a requirements brief that the downstream run consumes. Also hands out an easy-to-read HTML copy of the brief on request, and converts an existing brief to HTML.
+description: A step-by-step deep interview that pins down unclear SAP requirements before build work. Use when scope, business rules, or data sources are still unsettled ahead of create-program or other build/spec procedures — questions arrive in small bundles, only what the user alone can answer or is expensive to undo is asked while the rest is decided and shown for correction, and the run produces a requirements brief that the downstream run consumes. Also hands out an easy-to-read HTML copy of the brief on request, and converts an existing brief to HTML.
 source:
   - sc4sap-custom/skills/deep-interview/SKILL.md
 ---
@@ -12,7 +12,7 @@ Run a staged interview so that SAP development requirements harden before any co
 ## Purpose
 
 Aim each question at something the SAP requirement still leaves open and only the
-user can answer. Only once every dimension below is closed and recorded **and** the
+user can answer, or that is expensive to undo. Only once every dimension below is closed and recorded **and** the
 dig-out has run does the interview write the requirements brief and offer to move on
 to a build procedure (`create-program` / `create-object`).
 

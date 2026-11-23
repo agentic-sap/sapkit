@@ -232,7 +232,7 @@ Check three signals in order — the first match sets the interview scope:
 
 ## Phase 1 — Step-by-Step Interview (business first, then technical)
 
-Phase 1 runs as two sequential sub-phases (1A then 1B) on every invocation. What "never skip" protects is that **all 14 dimensions (8 under the Phase 1A skip rule) are closed and recorded** with their `Decided by`, each one of the four ways in the interview-sweep procedure's Step ③ (from a source, asked, decided by you, or N/A with its reason) — not that each one is asked. A document-answered dimension closes as `source` with its citation — the user answering in advance, not a bypass. Claiming coverage with no document on the table or beyond what it answers, leaving **any** dimension unrecorded, or closing one that Step ③'s closed list (a)–(e) says to ask is a protocol violation. "Just decide for me" follows Step ③ — the (a) and (d) items are still asked. A SAP lookup closes a dimension only as metadata: a real-row read never does, and keeps its per-call human approval — never in a subagent, a batch, or auto-approved — under "just decide for me" too.
+Phase 1 runs as two sequential sub-phases (1A then 1B) on every invocation. What "never skip" protects is that **all 14 dimensions (8 under the Phase 1A skip rule) are closed and recorded** with their `Decided by`, each one of the four ways in the interview-sweep procedure's Step ③ (from a source, asked, decided by you, or N/A with its reason) — not that each one is asked. A document-answered dimension closes as `source` with its citation — the user answering in advance, not a bypass. Claiming coverage with no document on the table or beyond what it answers, leaving **any** dimension unrecorded, or closing one that Step ③'s closed list (a)–(e) says to ask (bar (b)/(c) handed over) is a protocol violation. "Just decide for me" follows Step ③ — the (a) and (d) items are still asked. A SAP lookup closes a dimension only as metadata: a real-row read never does, and keeps its per-call human approval — never in a subagent, a batch, or auto-approved — under "just decide for me" too.
 
 **Order rule**: Phase 1B (technical) NEVER starts before Phase 1A (business) closes. Without the business context the technical conversation means nothing.
 
@@ -296,7 +296,7 @@ The prohibitions and the recovery follow Step ③'s "just decide for me" rule: n
 
 **Output**: `.sapkit/program/{PROG}/module-interview.md`
 
-**Enforcement**: Phase 1B refuses to start where this file is missing, or where any dimension in it is not closed and recorded — or a closed-list one was closed by you.
+**Enforcement**: Phase 1B refuses to start where this file is missing, or where any dimension in it is not closed and recorded — or a closed-list one was closed by you (bar handed-over (b)/(c)).
 
 ### Phase 1B — Program Interview (analyst + architect personas)
 
@@ -320,7 +320,7 @@ The prohibitions and the recovery follow Step ③'s "just decide for me" rule: n
 
 | Dimension | Default disposition |
 |---|---|
-| 1 | From the request |
+| 1 | From the request; unclear → ask, (a) |
 | 2 · 3 · 4 | **The technical-choices bundle**, (b): asked once, each slot with its recommendation (Phase 1A context + CBO inventory + platform constraints), minus what the request answers; not sent when it answers all three |
 | 5 | From the request and metadata lookups; a write target → ask, (b) |
 | 6 | (d) — only a value the user said or confirmed; one given in the request is not asked again |
