@@ -1,0 +1,129 @@
+{
+  "tool": "L-20-measure-load.mjs",
+  "ref": "3b5deeea",
+  "commit": "3b5deeeaf773a855d8596cba1f55310e99041d17",
+  "unit": "bytes = UTF-8 after CRLF→LF · tokens = round(bytes/4)",
+  "cells": {
+    "consult": {
+      "bytes": 9161,
+      "tokens": 2290,
+      "files": [
+        {
+          "file": "interactive/core/personas/sap-stocker.md",
+          "bytes": 9161
+        }
+      ]
+    },
+    "convention": {
+      "bytes": 21050,
+      "tokens": 5263,
+      "filesBytes": 10827,
+      "noteBytes": 10223,
+      "notePresent": true,
+      "breakdown": [
+        {
+          "file": "interactive/core/knowledge/abap/conventions/clean-code.md",
+          "replacedByNote": true,
+          "status": "1-hop 밖",
+          "bytes": 0
+        },
+        {
+          "file": "interactive/core/knowledge/abap/conventions/clean-code-oop.md",
+          "replacedByNote": true,
+          "status": "1-hop 밖",
+          "bytes": 0
+        },
+        {
+          "file": "interactive/core/knowledge/abap/conventions/clean-code-procedural.md",
+          "replacedByNote": true,
+          "status": "1-hop 밖",
+          "bytes": 0
+        },
+        {
+          "file": "interactive/core/knowledge/abap/conventions/naming-conventions.md",
+          "replacedByNote": true,
+          "status": "1-hop 밖",
+          "bytes": 0
+        },
+        {
+          "file": "interactive/core/knowledge/abap/conventions/constant-rule.md",
+          "replacedByNote": true,
+          "status": "1-hop 밖",
+          "bytes": 0
+        },
+        {
+          "file": "interactive/core/knowledge/abap/conventions/text-element-rule.md",
+          "replacedByNote": true,
+          "status": "1-hop 밖",
+          "bytes": 0
+        },
+        {
+          "file": "interactive/core/knowledge/abap/conventions/procedural-form-naming.md",
+          "replacedByNote": true,
+          "status": "1-hop 밖",
+          "bytes": 0
+        },
+        {
+          "file": "interactive/core/knowledge/abap/conventions/alv-rules.md",
+          "replacedByNote": false,
+          "status": "1-hop 환산",
+          "bytes": 10827
+        }
+      ]
+    },
+    "total": {
+      "bytes": 593438,
+      "tokens": 148360,
+      "procedureBytes": 121406,
+      "hop1Bytes": 472032,
+      "hop1Count": 34
+    },
+    "escape": {
+      "bytes": 0,
+      "tokens": 0,
+      "files": []
+    }
+  },
+  "reference": {
+    "createProgramTotalWithWrapper": {
+      "bytes": 604833,
+      "tokens": 151208,
+      "wrapperBytes": 1298,
+      "projectContextBytes": 10097
+    },
+    "replacedInHop1": {
+      "bytes": 0,
+      "files": []
+    }
+  },
+  "presence": {
+    "remaining": [],
+    "escapeOnly": []
+  },
+  "verdict": {
+    "consult": {
+      "line": "상담 적재 ≤ 6,000 토큰",
+      "value": 2290,
+      "pass": true
+    },
+    "replaced": {
+      "line": "쪽지 대체 7파일이 create-program 1-hop 전수에서 모두 빠졌을 것(존재 판정)",
+      "failFiles": [],
+      "escapeFiles": [],
+      "pass": true
+    },
+    "total": {
+      "line": "전체 < 변경 전 전체",
+      "value": 593438,
+      "before": 618534,
+      "pass": true
+    },
+    "conventionReduction": {
+      "line": "규약분 감소율(병기만 · 선 없음)",
+      "before": 62603,
+      "after": 21050,
+      "pct": 66.4
+    }
+  },
+  "caseFolded": {}
+}

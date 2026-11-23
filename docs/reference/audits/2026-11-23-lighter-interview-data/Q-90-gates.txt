@@ -1,0 +1,611 @@
+Q-90 — 게이트 전종 (판Q T8 · 2026-11-23)
+=====================================================================
+
+무엇  CLAUDE.md 「게이트」 절의 제품 게이트 11 + doctor(로컬 전용) · 음성시험 13 · 공방 훅 음성시험 2 · 공방 문서 게이트
+      scripts/check-wiki.mjs + 그 음성시험. PowerShell로 한 명령씩 돌려 종료 코드를 받았다(Bash는 자식 프로세스 수거에서 막힌다).
+      시점 = 결정 기록 D-177 · 재개점 · 판 큐 · 위키 갱신을 반영한 작업 트리(커밋 직전).
+결과  28/29 exit 0. 남은 1 = doctor.mjs exit 1 — FAIL 1건은 「② Antigravity 호환성 — 설치 1.2.14 ≠ 고정 1.1.4」(선재 · 이 판과 무관 ·
+      CI 미실행). 설치본(0.13.x) ≠ 레포(0.14.0)는 WARN이다(판이 버전을 올렸고 설치는 소유자 몫).
+가림  출력 속 홈 경로의 사용자 이름은 <user>로, 레포 절대 경로는 <repo>로 바꿨다.
+
+식별 정보 검사  node docs/reference/audits/2026-11-09-note-and-trim-data/L-99-namecheck.mjs <이 폴더> (판L 검사기 무수정)
+      첫 실행 위반 16 → 고친 뒤 4.
+        고친 것 — 레포 절대 경로 4(이 파일 · <repo>로) · 비추적 작업 폴더 이름과 겹치는 브랜치 이름 1(Q-30 · 「판Q 브랜치」로) ·
+                 Q-30의 줄 번호 표기 「L57」 꼴(두 자리가 SID 후보 꼴로 7줄에서 걸림 · 일관되게 전부 202곳을 「57행」 꼴로) · 그 변환이 드러낸 sap.env 값과 같은 숫자 1
+                 (Q-30 46행 · 줄 번호였다 — 그 줄만 L 표기로 되돌림).
+        남은 4 — 모두 이 파일 아래 「상세」에 그대로 옮긴 게이트 출력 속 일반 기술 약어다(SID 후보 꼴 · 판L 예외 목록에 없음):
+                 RPC(JSON-RPC 채널 · doctor 음성시험) · D13 · D14(test-doctor 시험 번호) · SHA(40자 SHA · verify-checker 음성시험).
+                 시스템 ID가 아니다. 원출력을 고치지 않으려고 그대로 두고 여기 판정을 적는다.
+
+요약
+OK   exit 0  [제품] node interactive/scripts/check-links.mjs interactive  ::  md 269개, 상대 링크 1001개 검사, 깨짐 0개
+OK   exit 0  [제품] node interactive/server/verify-engine.mjs  ::  [verify-engine] OK: sapkit-engine@1.5.1 (46cfded81a8f…)
+OK   exit 0  [제품] node interactive/scripts/check-engine-provenance.mjs  ::  ✅ 엔진 provenance 통과 — 소스 커밋이 실재·HEAD 조상·번들 소스 최종 커밋과 일치 · 버전 3자 일치
+OK   exit 0  [제품] node interactive/scripts/smoke-mcp.mjs  ::  ✅ 도구 표면 계약 통과 — 이름 집합 고정 · readonly mutation 0 · 실행/row-data 등재분 일치 · 어댑터 deny 유지 · MCP 배선에 blocklist 노브 0
+OK   exit 0  [제품] node interactive/scripts/conformance-server-gates.mjs  ::  ✅ 서버 게이트 적합성 통과 — tier 집행(QA·PRD·미해석 fail-closed, DEV 통과)·blocklist 집행·ask 왕복·inspection-only 정직 실패 고정 — 잔여 격차 0
+OK   exit 0  [제품] node interactive/scripts/gen-plugin-manifests.mjs --check  ::  ✅ 7종 생성물이 단일 정본과 일치 · 자산 수 실제와 일치
+OK   exit 0  [제품] node interactive/scripts/check-runtime-path-rename.mjs  ::  ✅ 개명 완료 게이트 통과 — 활성 구역에 구 세대 토큰 없음 · 안전 앵커 온전
+OK   exit 0  [제품] node interactive/scripts/conformance-runtime-dir.mjs  ::  ✅ 적합성 시험 통과 — 소비자별 해석 규칙 보존 · 안전 회귀 5종 PASS
+OK   exit 0  [제품] node interactive/scripts/verify-checker.mjs  ::  ✅ 검사기 번들 통과 — 바이트 일치 · 버전 3자 일치 · 소스 커밋 실재·HEAD 조상 · 소스 표류 없음
+OK   exit 0  [제품] node interactive/scripts/check-doc-size.mjs --file HANDOFF.md:500:docs/reference/handoff-archive/ --file docs/RUN-PLAN.md:300:docs/reference/run-archive/  ::  ✅ 줄 수 게이트 통과 — 웜 레이어 문서가 상한 안에 있다
+OK   exit 0  [제품] node interactive/scripts/check-conventions-note.mjs  ::  ✅ 쪽지 동기화 게이트 통과 — 정본·사본 일치 · 출처 실재 · 상한 이내
+FAIL exit 1  [제품(로컬)] node interactive/scripts/doctor.mjs  ::  ❌ FAIL 발견 — 위 FAIL 항목 확인
+OK   exit 0  [음성] node interactive/scripts/test-smoke-mcp.mjs  ::  31건 중 31 PASS / 0 FAIL
+OK   exit 0  [음성] node interactive/scripts/test-check-runtime-path-rename.mjs  ::  14건 중 14 PASS / 0 FAIL
+OK   exit 0  [음성] node interactive/scripts/test-hook-switch.mjs  ::  ✅ 훅 스위치 왕복 통과 — 설치·제거 멱등 · 타 설정 보존 · 시험 밖 무접촉
+OK   exit 0  [음성] node interactive/scripts/test-hook-decisions.mjs  ::  ✅ 훅 판정 채록 일치 — fail-closed 2종 · fail-open 1종 · advisory 1종
+OK   exit 0  [음성] node interactive/scripts/test-setup-state.mjs  ::  120건 중 120 PASS / 0 FAIL
+OK   exit 0  [음성] node interactive/scripts/test-launch-toolsurface.mjs  ::  56건 중 56 PASS / 0 FAIL
+OK   exit 0  [음성] node interactive/scripts/test-codex-wire-mcp.mjs  ::  ✅ 전건 통과 — 토큰 치환 · 멱등 · 스테일 수리 · 무접촉 계약 유지
+OK   exit 0  [음성] node interactive/scripts/test-doctor.mjs  ::  ✅ doctor.mjs 음성시험 통과 — CLI 부재 SKIP · 파일시스템 검사 실측 · 별칭 미출력 회귀 · wrapper 3분류 · legacy 그림자 · 훅 배선 · exit/JSON 계약.
+OK   exit 0  [음성] node interactive/scripts/test-verify-checker.mjs  ::  21건 중 21 PASS / 0 FAIL
+OK   exit 0  [음성] node interactive/scripts/test-check-doc-size.mjs  ::  통과 15/15
+OK   exit 0  [음성] node interactive/scripts/test-continuity-hook.mjs  ::  ✅ 연속성 훅/스위치 통과 — 스위치 왕복 · 안전훅 독립 · 결정표 · 무본문 주입
+OK   exit 0  [음성] node interactive/scripts/test-spec-html.mjs  ::  통과 92/92
+OK   exit 0  [음성] node interactive/scripts/test-check-conventions-note.mjs  ::  통과 35/35
+OK   exit 0  [공방] python .claude/hooks/test-block-dangerous-bash.py  ::  통과 20/20
+OK   exit 0  [공방] python .claude/hooks/test-session-start-context.py  ::  전부 통과
+OK   exit 0  [공방] node scripts/check-wiki.mjs  ::  ✅ 위키 게이트 통과 — 콜드 층 위키가 구조적으로 살아 있다
+OK   exit 0  [공방] node scripts/test-check-wiki.mjs  ::  통과 68/68
+
+상세(명령마다 끝 25줄)
+HEAD ad37d297 · 2026-11-23 14:17 · PowerShell 7.7.0 · node v24.14.1
+
+===== [제품] node interactive/scripts/check-links.mjs interactive  → exit 0
+  
+  md 269개, 상대 링크 1001개 검사, 깨짐 0개
+
+===== [제품] node interactive/server/verify-engine.mjs  → exit 0
+  [verify-engine] OK: sapkit-engine@1.5.1 (46cfded81a8f…)
+
+===== [제품] node interactive/scripts/check-engine-provenance.mjs  → exit 0
+  엔진         : sapkit-engine@1.5.1
+  source commit: 04ca82dc14b1… (VERSION과 일치)
+  번들         : 46cfded81a8f… · 3912952 bytes
+  재현 빌드    : (--rebuild 미지정 — 건너뜀)
+  
+  ✅ 엔진 provenance 통과 — 소스 커밋이 실재·HEAD 조상·번들 소스 최종 커밋과 일치 · 버전 3자 일치
+
+===== [제품] node interactive/scripts/smoke-mcp.mjs  → exit 0
+  default   155 tools · read 87 · mutation 62 · 실행 3 · row-data 2
+  readonly   65 tools · read 60 · mutation 0 · 실행 2 · row-data 2
+  어댑터 deny : codex ✅ · antigravity ✅ · claude ✅ · claude_build ✅
+  MCP 배선 env: claude ✅(env 1키) · codex ✅(env 1키) (blocklist 노브 선언 0)
+  
+  ℹ readonly는 실행 무풍지대가 아니다 — 등재된 실행 도구 2개 노출: RuntimeCreateProfilerTraceParameters, RuntimeRunClassWithProfiling
+  ℹ row-data는 양쪽 exposition 모두 노출 — P2 차단은 어댑터 deny + 호출별 사람 승인이 담당
+  
+  ✅ 도구 표면 계약 통과 — 이름 집합 고정 · readonly mutation 0 · 실행/row-data 등재분 일치 · 어댑터 deny 유지 · MCP 배선에 blocklist 노브 0
+
+===== [제품] node interactive/scripts/conformance-server-gates.mjs  → exit 0
+    ✅ B2p3 여는 권한은 활성 프로파일 파일에만 있다 (파일 BNKA 열림 · 프로세스 env KNA1 안 열림)
+         프로파일 sap.env ALLOW_TABLE=BNKA · 프로세스 env ALLOW_TABLE=KNA1 → BNKA=REACHED_SAP · KNA1=BLOCKLIST_DENY
+    ✅ B2p5 프로세스 env는 층을 **올릴** 수 있다 (조이는 절반)
+         프로파일 층 침묵(기본 standard) · 프로세스 env PROFILE=strict → strict층 BALDAT=BLOCKLIST_DENY · 목록 밖 ZSAPKIT_FREE=REACHED_SAP
+    ✅ B2p4 EXTEND는 두 통로의 합집합 — 어느 쪽도 상대를 지우지 않는다
+         프로파일 EXTEND=ZSAPKIT_OTHER · 프로세스 env EXTEND=ZSAPKIT_SECRET → 프로세스분=BLOCKLIST_DENY · 프로파일분=BLOCKLIST_DENY · 목록 밖=REACHED_SAP
+    ✅ B5a MCP_BLOCKLIST_PROFILE=off — 가드 전면 해제(지원되는 값)
+         off → BNKA/VBRK/BALDAT = REACHED_SAP, REACHED_SAP, REACHED_SAP
+    ✅ B5b MCP_BLOCKLIST_PROFILE=minimal — minimal층만 차단
+         minimal → BNKA=BLOCKLIST_DENY · VBRK(standard층)=REACHED_SAP · BALDAT(strict층)=REACHED_SAP
+    ✅ B5c MCP_BLOCKLIST_PROFILE=strict — strict층까지 차단
+         strict → BNKA=BLOCKLIST_DENY · VBRK=BLOCKLIST_ASK · BALDAT=BLOCKLIST_DENY
+    ✅ B5d 미지원 값은 조용히 열지 않고 standard로 폴백 (fail-safe)
+         "bogus-value" → BNKA=BLOCKLIST_DENY · VBRK=BLOCKLIST_ASK · BALDAT=REACHED_SAP (= standard와 동일)
+  
+  C. inspection-only 정직 실패
+    ✅ C1a 프로파일 전무 → initialize·tools/list는 성공
+         tools/list = 65개 · stderr "Starting in inspection-only mode"=true
+    ✅ C1 연결 필요 도구 호출 → 정직한 실패 (침묵 성공·mock 성공 아님)
+         2종 관측=NO_CONNECTION, NO_CONNECTION · isError=true · 문구 "ERR_NO_CONNECTION"
+  
+  ─────────────────────────────────────────────────────────────
+  총 26건 · PASS 26 · FAIL 0
+  
+  ✅ 서버 게이트 적합성 통과 — tier 집행(QA·PRD·미해석 fail-closed, DEV 통과)·blocklist 집행·ask 왕복·inspection-only 정직 실패 고정 — 잔여 격차 0
+
+===== [제품] node interactive/scripts/gen-plugin-manifests.mjs --check  → exit 0
+  version : 0.14.0 (단일 정본: interactive/plugin-metadata.json)
+  자산    : 페르소나 26 · 스킬 19 · 절차 25 · 에이전트 2 · 모듈 15 · 산업 14 · 국가 16 · 도구 155
+  생성물  : 7종 (매니페스트 5 + MCP wrapper 2)
+  
+  ✅ 7종 생성물이 단일 정본과 일치 · 자산 수 실제와 일치
+
+===== [제품] node interactive/scripts/check-runtime-path-rename.mjs  → exit 0
+  스캔 루트   : <repo>
+  역사 제외   : 경로 15개 (결정·설계 로그 · provenance · 빌드 산출물 · 시험 자산)
+  활성 잔존   : 0개 파일
+  안전 앵커   : 7개 정확 문자열
+  
+  ✅ 개명 완료 게이트 통과 — 활성 구역에 구 세대 토큰 없음 · 안전 앵커 온전
+
+===== [제품] node interactive/scripts/conformance-runtime-dir.mjs  → exit 0
+  home-alias-both                           ok              ok              ok              ok              ok              
+  home-alias-neither                        ok              ok              ok              ok              ok              
+  safety-1-artifact-child-dev-parent        ok              ok              ok              ok              ok                # tier-guard.runtimeDir은 훅 출력에 없어 decision/tier로 간접 고정
+  safety-2-child-strict-parent-minimal      ok              ok              ok              ok              ok                # tier-guard.runtimeDir은 훅 출력에 없어 decision/tier로 간접 고정
+  safety-6-extend-same-runtime-dir          ok              ok              ok              ok              ok                # tier-guard.runtimeDir은 훅 출력에 없어 decision/tier로 간접 고정
+  safety-8c-env-points-at-removed-home      ok              ok              ok              ok              env-invalid 1/2   # R-ENV 하드 오류로 멈춘 도구가 있다(기대 동작). extract-customizations는 --resolve-only에서 홈을 해석하지 않아 멈추지 않는다 — 출력 범위 차이
+  safety-9a-r-new-site-at-root              ok              ok              ok              ok              ok(pinned)        # tier-guard.runtimeDir은 훅 출력에 없어 decision/tier로 간접 고정
+  safety-9b-r-new-site-in-subdir            ok              ok              ok              ok              ok(pinned)        # tier-guard.runtimeDir은 훅 출력에 없어 decision/tier로 간접 고정
+  surface-development-on-dev                skip            ok              skip            skip            ok              
+  surface-config-in-legacy-dir              skip            ok              skip            skip            ok              
+  surface-no-walk-up                        skip            ok              skip            skip            ok              
+  surface-development-on-qa                 skip            ok              skip            skip            ok              
+  
+  안전 회귀 (§7-3 · 잔존 5종):
+    #1  PASS  safety-1-artifact-child-dev-parent
+    #2  PASS  safety-2-child-strict-parent-minimal
+    #6  PASS  safety-6-extend-same-runtime-dir
+    #8  PASS  safety-8c-env-points-at-removed-home
+    #9  PASS  safety-9a-r-new-site-at-root, safety-9b-r-new-site-in-subdir
+  
+  launch 실기동 스모크: PASS — initialize 응답 수신 · MCP_ENV_PATH 미설정(무접속 inspection-only)
+  
+  assert 138건 · skip(fixture 기대 미확정) 12건 · unobservable(출하 인터페이스로 관측 불가 — tier-guard.runtimeDir) 10건 · 실패 0건
+  
+  ✅ 적합성 시험 통과 — 소비자별 해석 규칙 보존 · 안전 회귀 5종 PASS
+
+===== [제품] node interactive/scripts/verify-checker.mjs  → exit 0
+  검사기       : sapkit-cli@0.1.0
+  source commit: f19542dc0b9a…
+  번들         : 7eabb5265114… · 57795 bytes
+  소스 대조    : 36개 파일 · 6610f6f075e4…
+  
+  ✅ 검사기 번들 통과 — 바이트 일치 · 버전 3자 일치 · 소스 커밋 실재·HEAD 조상 · 소스 표류 없음
+
+===== [제품] node interactive/scripts/check-doc-size.mjs --file HANDOFF.md:500:docs/reference/handoff-archive/ --file docs/RUN-PLAN.md:300:docs/reference/run-archive/  → exit 0
+  스캔 루트   : <repo>
+  측정 정의   : 물리 줄 수 = 개행(LF) 개수 · wc -l 동등
+    OK HANDOFF.md              494 / 상한 500
+    OK docs/RUN-PLAN.md        152 / 상한 300
+  
+  ✅ 줄 수 게이트 통과 — 웜 레이어 문서가 상한 안에 있다
+
+===== [제품] node interactive/scripts/check-conventions-note.mjs  → exit 0
+  스캔 루트 : <repo>
+  정본      : interactive/core/knowledge/abap/conventions/clean-code-note.md (67줄 / 상한 70 · 10223바이트 / 상한 10240)
+  사본 대조 : 4/4 표식 확인
+  
+  ✅ 쪽지 동기화 게이트 통과 — 정본·사본 일치 · 출처 실재 · 상한 이내
+
+===== [제품(로컬)] node interactive/scripts/doctor.mjs  → exit 1
+  [doctor] 3사 어댑터-코어 동기화 · capability 진단
+  
+  [doctor] OK   ① 번들 무결성 — [verify-engine] OK: sapkit-engine@1.5.1 (46cfded81a8f…)
+  [doctor] OK   ② Claude Code 호환성 — CLI 2.1.330, 플러그인 설치됨(v0.13.4, enabled=true, scope=user) 외 1개
+  [doctor] WARN ② Codex 호환성 — pre-conformance(minimumSupported 미확정) — 설치 0.167.1는 어떤 버전도 PASS로 부르지 않음 · requiredCapabilities=[plugin-bundled-stdio-mcp, plugin-local-path-with-project-cwd] · 플러그인 미설치
+           ↳ P0 capability probe(설계 §13) 완료 후 minimumSupported/lastVerified를 채우면 이 WARN이 FAIL/OK/WARN으로 갈린다. 아래 ③④⑦이 설치 실물을 이어서 검사한다.
+  [doctor] FAIL ② Antigravity 호환성 — 설치 1.2.14 ≠ 고정 1.1.4 (compatibility.json 재검증 필요)
+  [doctor] WARN ③ Claude 설치본 버전 — C:\Users\<user>\.claude\plugins\cache\agentic-sap\sapkit\0.13.4 → v0.13.4 ≠ 레포 v0.14.0
+           ↳ `claude plugin update sapkit@<marketplace>` 후 재시작/리로드.
+  [doctor] WARN ③ Claude 설치본 버전 — C:\Users\<user>\.claude\plugins\cache\agentic-sap\sapkit\0.13.5 → v0.13.5 ≠ 레포 v0.14.0
+           ↳ `claude plugin update sapkit@<marketplace>` 후 재시작/리로드.
+  [doctor] SKIP ③ Codex 설치본 버전 — 설치 목록 조회 실패: 타임아웃/시그널 종료(SIGTERM)
+  [doctor] OK   ④ Claude bundled MCP 선언 — C:\Users\<user>\.claude\plugins\cache\agentic-sap\sapkit\0.13.4\.mcp.json (설치본) → mcpServers.sap이 launch.cjs를 가리킴
+  [doctor] SKIP ④ Codex bundled MCP 배선 — Codex sapkit 플러그인 미설치(또는 경로 미확인) — 검사 대상 없음
+  [doctor] OK   ⑤ 프로젝트 runtime dir · active-profile — 세대=.sapkit · active-profile.txt=존재 · sap.env 해석=성공 (경로·별칭은 비밀 취급 — 미출력)
+  [doctor] OK   ⑥ toolSurface 기대값 — 설정=development → 예상 exposition=readonly,high
+  [doctor] WARN ⑦ Codex legacy 전역 sap 중복 — 전역 [mcp_servers.sap] 등록이 존재(enabled=true · command 보유 = 진짜 전역 서버) — plugin-bundled sap을 조용히 가릴 수 있음(동시 기동 아님, 그림자)
+           ↳ 제거는 `codex mcp remove sap` — 사용자 확인 후에만. 그 항목에 disabled_tools 실데이터 하드차단이 있다면 제거 전에 대체 차단을 먼저 마련하십시오(자동 제거 금지).
+  [doctor] OK   ⑧ SAPKIT 훅 배선 — 사용자: marker 0/7(미배선) · 프로젝트: marker 3/7 활성 · 프로젝트(local): marker 0/7(미배선)
+  [doctor] OK   ⑨ sap.env 존재 — sap.env 해석 결과=존재 (내용·값은 출력하지 않음)
+  
+  요약: OK 7 · INFO 0 · WARN 4 · SKIP 2 · FAIL 1
+  ❌ FAIL 발견 — 위 FAIL 항목 확인
+
+===== [음성] node interactive/scripts/test-smoke-mcp.mjs  → exit 0
+    ✅ 워커에서 이송 2종(P4) 차단이 빠지면 → 검출
+    ✅ 워커 차단 목록이 낡은 네임스페이스면 → 죽은 문자열로 검출
+  
+  스냅샷 부재
+    ✅ 스냅샷 없으면 fail-closed(exit 1)
+  ❌ 표면 스냅샷 부재: interactive/provenance/mcp-surface.json
+     최초 생성: node interactive/scripts/smoke-mcp.mjs --update
+  
+  대상(--target) 갈림길
+  ❌ 알 수 없는 대상: --target=nosuch
+     유효한 이름: bundle · engine
+    ✅ 없는 대상 이름 → 거부
+  ❌ 알 수 없는 대상: --target=constructor
+     유효한 이름: bundle · engine
+    ✅ 상속 키(constructor)도 이름으로 인정되지 않는다
+  ❌ --target=engine 과 --update 는 함께 쓸 수 없다.
+     기준 스냅샷은 구·신 공용이며, 신 엔진이 제 실측으로 그것을 덮어쓰면
+     자기 답안지로 채점하는 꼴이 되어 교체 관문이 무의미해진다.
+     스냅샷 갱신은 제품 대상에서만: node interactive/scripts/smoke-mcp.mjs --update
+    ✅ engine + --update 조합 → 거부
+  ❌ engine 기동 파일 부재: sapkit-engine/dist/src/server/entry.js
+     빌드한 뒤 다시 실행할 것 — sapkit-engine에서 npm install && npm run build
+    ✅ engine 기동 파일 부재 → 빌드 안내와 함께 실패
+  
+  31건 중 31 PASS / 0 FAIL
+
+===== [음성] node interactive/scripts/test-check-runtime-path-rename.mjs  → exit 0
+  무변조
+    ✅ 무변조 복제 트리는 PASS
+  
+  ⑴ 활성 구역에 구 세대 토큰 주입
+    ✅ 활성 문서에 `.sc4sap` 1개 → FAIL
+    ✅ `SC4SAP_HOME_DIR` 표기도 같은 규칙으로 잡힌다 → FAIL
+    ✅ 리졸버에 폴백을 되살리면 → FAIL
+    ✅ .gitignore에 구 세대를 되살려도 → FAIL
+    ✅ 권한 템플릿에 구 경로 규칙을 되살리면 → FAIL
+    ✅ 새 파일이 구 이름을 들여와도 → FAIL
+  
+  ⑵ 안전 앵커 제거 (개명 금지 문자열)
+    ✅ keychain 서비스명 제거 → FAIL
+    ✅ ABAP 앵커(zsapkit_oop_ex) 개명 → FAIL
+    ✅ 앵커 파일 자체가 사라져도 → FAIL
+  
+  ⑶ 역사(HISTORY)는 결함이 아니다
+    ✅ docs/ 아래 구 토큰 → PASS
+    ✅ 시험 자산(interactive/scripts/test-*)의 구 토큰 → PASS
+    ✅ 빌드 산출물(server.bundle.cjs)의 구 토큰 → PASS
+    ✅ 은퇴한 engine/ 경로의 구 토큰 → 더는 봐주지 않는다 (exit 1)
+  
+  14건 중 14 PASS / 0 FAIL
+
+===== [음성] node interactive/scripts/test-hook-switch.mjs  → exit 0
+  훅 스위치 왕복 시험 (설계 §7-4 · §14-1)
+  
+  전제
+    ✅ 설치기의 marker 목록이 실물 훅 파일 집합과 일치한다
+  
+  D1. 설치 → marker 탐지 → --uninstall 원상복구 (2회 멱등)
+    ✅ 설치→제거 2회 왕복이 byte 원상복구 · 재설치 diff 0
+    ✅ 제거 후 SAPKIT marker 0건
+    ✅ clean 상태 --uninstall = 무변경 no-op
+  
+  D2. 설치가 기존 다른 훅·설정 키를 보존한다
+    ✅ 설치 후에도 남의 훅 3종이 그대로 있다
+    ✅ 설치가 hooks 밖의 키(permissions·env·$schema)를 건드리지 않는다
+    ✅ 설치가 SAPKIT 훅을 실제로 추가했다 (보존 단언이 공허하지 않음)
+    ✅ 제거 후에도 남의 훅 3종이 그대로 있다
+  
+  D3. 설치기가 시험 밖을 건드리지 않는다
+    ✅ --project 없는 설치는 <HOME>/.claude/settings.json으로 간다
+    ✅ 임시 HOME 대상에 marker 전종이 설치된다
+    ✅ 설치기가 참조한 훅 스크립트 경로가 임시 HOME 마켓캐시가 아닌 레포 경로다
+    ✅ 임시 HOME 대상 --uninstall이 marker를 지운다
+    ✅ 사용자 실제 ~/.claude/settings.json 무변경
+  
+  총 13건 · PASS 13 · FAIL 0
+  ✅ 훅 스위치 왕복 통과 — 설치·제거 멱등 · 타 설정 보존 · 시험 밖 무접촉
+
+===== [음성] node interactive/scripts/test-hook-decisions.mjs  → exit 0
+    ✅ SELECT DISTINCT * → ask (수식어 통과)
+    ✅ SELECT mara.* → ask (테이블 접두 별표)
+    ✅ SELECT *, mandt → ask (콤마 분기)
+    ✅ 집계 전용 COUNT(*) → allow
+    ✅ 집계 전용 SUM(...) AS 별칭 → allow
+    ✅ 명시 필드 SELECT → allow
+    ✅ 채록된 공백: ABAP `t~*`는 탐지되지 않아 allow
+    ✅ 범위 밖 도구(ReadTable) → allow
+    ✅ 빈 stdin → fail-OPEN allow (비대칭)
+    ✅ 파싱 실패 → fail-OPEN allow (비대칭)
+  
+  transport-validator.mjs — advisory (이송 누락 상기)  (9건)
+    ✅ CreateClass에 transport 없음 → advise
+    ✅ UpdateProgram에 transport 없음 → advise(updating)
+    ✅ transport 지정 → silent
+    ✅ $TMP 로컬 패키지 → silent
+    ✅ 남의 MCP 서버 동명 도구 → silent (namespace 가드)
+    ✅ mcp 접두 없는 짧은 이름 → silent (채록)
+    ✅ 범위 밖 도구(ReadClass) → silent
+    ✅ 빈 stdin → silent
+    ✅ 파싱 실패 → silent (advisory는 차단하지 않는다)
+  
+  훅별: block-forbidden-tables 25/25 · tier-readonly-guard 28/28 · prefer-sqlquery-explicit-fields 12/12 · transport-validator 9/9
+  총 74건 · PASS 74 · FAIL 0
+  ✅ 훅 판정 채록 일치 — fail-closed 2종 · fail-open 1종 · advisory 1종
+
+===== [음성] node interactive/scripts/test-setup-state.mjs  → exit 0
+    ✅ 별칭에 경로 구분자 → exit 1 · BLOCKED
+    ✅ 별칭이 상대경로 점 → exit 1 · BLOCKED
+    ✅ 알 수 없는 env 키 → exit 1 · BLOCKED
+    ✅ 알 수 없는 config 키 → exit 1 · BLOCKED
+    ✅ toolSurface enum 위반 → exit 1 · BLOCKED
+    ✅ 알 수 없는 최상위 키 → exit 1 · BLOCKED
+    ✅ 적용할 것이 없음 → exit 1 · BLOCKED
+    ✅ 입력 파일 자체가 JSON 아님 → exit 2
+    ✅ --input 누락 → exit 2
+    ✅ --project 누락 → exit 2 (cwd 로 넘어가지 않는다)
+    ✅ 음성시험 뒤 무변화
+  
+  16. --json 없으면 사람용 텍스트 (기계 파싱용 JSON 아님)
+    ✅ exit 0
+    ✅ JSON 이 아니다
+    ✅ 핵심 사실을 사람 말로 담는다
+  
+  17. 은퇴한 홈에 같은 별칭이 있어도 무시하고 무접촉으로 둔다
+    ✅ plan exit 0
+    ✅ 대상은 ~/.sapkit
+    ✅ 그림자 경고는 더는 나오지 않는다
+    ✅ 계획 단계에서 쓰기 0
+    ✅ 은퇴한 프로파일 무접촉
+  
+  120건 중 120 PASS / 0 FAIL
+
+===== [음성] node interactive/scripts/test-launch-toolsurface.mjs  → exit 0
+    ✅ ⑪ 빈 --exposition= 는 명시 인자로 치지 않는다
+    ✅ ⑪  ·· 잔여 --exposition 0개
+    ✅ ⑪  ·· 다른 인자는 보존
+  
+  ⑵ 배달 경로 (subprocess · 실 shim + 스텁 번들)
+    ✅ ⑫ 빈 프로젝트를 실기동하면 번들이 readonly를 본다
+    ✅ ⑫  ·· --exposition 인자는 정확히 1개
+    ✅ ⑫  ·· 연결 없음 (inspection-only)
+    ✅ ⑬ DEV + development 실기동 → 번들이 readonly,high를 본다
+    ✅ ⑬  ·· MCP_ENV_PATH가 그 sap.env를 가리킨다
+    ✅ ⑭ QA 실기동 → 번들이 readonly를 본다
+    ✅ ⑭  ·· 이유가 stderr에 정확히 1회
+    ✅ ⑭  ·· 진단이 stdout(JSON-RPC 채널)을 오염시키지 않는다
+    ✅ ⑮ 빈 --exposition= 를 흘려도 번들이 보는 값은 readonly
+    ✅ ⑮  ·· 인자 1개
+    ✅ ⑯ 명시 인자 경유 실기동 → 그대로 전달
+    ✅ ⑯  ·· 인자 1개
+    ✅ ⑰ require()는 번들을 띄우지 않고 순수 함수만 노출한다
+  
+  ⑶ 비공허 증명 (진리표 케이스 ↔ 런처 변조)
+    ✅ R-DEV tier 게이트 — 변조하면 러너가 red (surface-development-on-qa)
+    ✅ 은퇴한 세대 config 차단 — 변조하면 러너가 red (surface-config-in-legacy-dir)
+    ✅ R-DEFAULT 바닥선(미고정 케이스 전체) — 변조하면 러너가 red (depth-0)
+  
+  56건 중 56 PASS / 0 FAIL
+
+===== [음성] node interactive/scripts/test-codex-wire-mcp.mjs  → exit 0
+    ✅ command 없음: INVALID_INSTALLATION · exit 1
+    ✅ command 없음: 원본 보존
+    ✅ args 타입 오류: INVALID_INSTALLATION · exit 1
+    ✅ args 타입 오류: 원본 보존
+    ✅ 실행 경로 없음: INVALID_INSTALLATION · exit 1
+    ✅ 실행 경로 없음: 원본 보존
+    ✅ 중복 실행 경로: INVALID_INSTALLATION · exit 1
+    ✅ 중복 실행 경로: 원본 보존
+  
+  D13. 적용 대상이 없으면 완료가 아니다
+    ✅ 미설치 status exit 0 유지
+    ✅ 미설치 apply exit 1 · NOT_FOUND
+  
+  D14. 배포 파일만 복사한 캐시에서 실기동 (Codex 설치·SAP 접속 없음)
+    ✅ 복사본 배선 도구가 다른 cwd에서 성공
+    ✅ 실행 경로가 개발 폴더가 아닌 복사본 내부
+    ✅ 개발 저장소의 Codex 훅은 배포 트리에 없음
+    ✅ 배포 스킬·절차도 캐시 안에서 해석됨
+    ✅ 복사본 서버 initialize → tools/list 응답
+    ✅ 복사본 서버는 inspection-only (실 프로파일 없음)
+    ✅ 복사본 오프라인 검사기도 실행됨
+  
+  ──────────────────────────────────────────────────────────────────────
+  통과 82 · 실패 0
+  ✅ 전건 통과 — 토큰 치환 · 멱등 · 스테일 수리 · 무접촉 계약 유지
+
+===== [음성] node interactive/scripts/test-doctor.mjs  → exit 0
+    ✅ legacy sap 등록 감지 → WARN
+    ✅ remediation이 자동 제거를 지시하지 않고 수동 확인을 요구한다
+    ✅ legacy sap 없음 → OK
+    ✅ 8c 오버라이드 전용(disabled_tools·command 없음) → INFO(제거 대상 아님)
+    ✅ 8c evidence가 제거 대상이 아님을 명시
+    ✅ 8d command 보유 전역 서버 → WARN(그림자)
+    ✅ 8d remediation이 대체 차단 선행을 요구
+  
+  T9. SAPKIT 훅 배선 상태(사용자+프로젝트) — marker 활성/죽은 경로/미배선
+    ✅ 사용자 스코프: 2/7 배선 + 죽은 경로 1건 언급
+    ✅ 프로젝트 스코프: 7/7 활성 언급
+    ✅ 죽은 경로가 있으면 전체 WARN
+    ✅ remediation이 재설치/--uninstall을 안내
+    ✅ 훅 배선 자체는 FAIL을 내지 않는다(설계상 WARN 상한, 새 FAIL 없음)
+    ✅ 훅 전부 미배선 → INFO(정상, 결함 아님)
+  
+  T10. --json 출력 계약
+    ✅ stdout이 유효 JSON이고 stderr는 비어 있다(사람용 로그가 섞이지 않음)
+    ✅ 각 check가 {status, code, evidence, remediation} 4종을 갖는다
+    ✅ summary 카운트가 checks 배열과 실제로 일치한다
+    ✅ exitCode 필드와 프로세스 exit code가 일치한다
+    ✅ exitCode = (summary.fail>0 ? 1 : 0) 불변식
+  
+  총 47건 · PASS 47 · FAIL 0
+  ✅ doctor.mjs 음성시험 통과 — CLI 부재 SKIP · 파일시스템 검사 실측 · 별칭 미출력 회귀 · wrapper 3분류 · legacy 그림자 · 훅 배선 · exit/JSON 계약.
+
+===== [음성] node interactive/scripts/test-verify-checker.mjs  → exit 0
+    ✅ VERSION의 source commit만 바꾸면 → FAIL
+    ✅ VERSION 1행이 "<package> <semver>"가 아니면 → FAIL
+    ✅ VERSION에 미확정 문구("working tree")가 있으면 → FAIL
+  [verify-checker] FAIL: VERSION을 먼저 고칠 것 —
+    - VERSION에 미확정 문구 "working tree" — 번들은 확정된 소스에서만 만든다
+    ✅ --refresh도 미확정 VERSION은 거부한다 (낡은 핀을 굳히지 않는다)
+  
+  ③ sourceCommit 실재 + HEAD 조상
+  fatal: Not a valid object name 0123456789abcdef0123456789abcdef01234567^{commit}
+    ✅ 없는 커밋을 가리키면 → FAIL
+    ✅ 40자 SHA가 아니면 → FAIL
+    ✅ 실재하지만 HEAD의 조상이 아닌 커밋이면 → FAIL
+  
+  ④ 소스 표류 (수리하고 재번들을 잊었을 때)
+    ✅ 소스 파일 내용을 고치면 → FAIL
+    ✅ 소스 파일을 새로 더하면 → FAIL
+    ✅ 소스 파일을 지워도 → FAIL (목록도 해시에 들어간다)
+  
+  ④ 경계 — 재번들을 요구하지 않는 변경
+    ✅ `__tests__` 아래 변경은 PASS (번들에 들어가지 않는다)
+    ✅ `.ts`가 아닌 파일 추가는 PASS
+  
+    ✅ 작업 트리 원상복구 (git status 시작 시점과 동일)
+  
+  21건 중 21 PASS / 0 FAIL
+
+===== [음성] node interactive/scripts/test-check-doc-size.mjs  → exit 0
+    [ok ] ⑴ 현행 실물 복제 — 무변조
+    [ok ] ⑵ HANDOFF 501줄 (상한 500)
+    [ok ]    └ 사유가 HANDOFF를 지목한다
+    [ok ] ⑶ RUN-PLAN 301줄 (상한 300)
+    [ok ]    └ 사유가 RUN-PLAN을 지목한다
+    [ok ] ⑷ 경계 정확 500 / 300
+    [ok ] ⑸ HANDOFF 부재
+    [ok ]    └ 사유가 부재를 말한다
+    [ok ] ⑹ 초과 안내가 아카이브 이사를 지목한다
+    [ok ] ⑺ 무인자 실행 → exit 2
+    [ok ]    └ 출력이 사용법 안내이지 위반 판정이 아니다
+    [ok ] ⑻ `--file` 상한이 정수가 아님 → exit 2
+    [ok ] ⑼ `--file`에 상한이 없음 → exit 2
+    [ok ] ⑽ 지목하지 않은 초과 HANDOFF.md는 검사되지 않는다
+    [ok ] ⑾ 아카이브 힌트 없이도 이사를 안내한다
+  
+  통과 15/15
+
+===== [음성] node interactive/scripts/test-continuity-hook.mjs  → exit 0
+    ✅ 주입문에 파일 본문(sentinel)이 섞이지 않는다
+  
+  D2. 표식 있는 HANDOFF만 (RUN-PLAN 부재) → 주입, 큐 파일을 주장하지 않는다
+    ✅ 주입한다
+    ✅ 없는 RUN-PLAN.md를 언급하지 않는다
+  
+  D3. 무음 분기 — 표식 없는 동명 파일이 하나라도 있으면 세우지 않는다
+    ✅ marked HANDOFF + **unmarked RUN-PLAN** → 무음 (fail-closed)
+    ✅ unmarked HANDOFF → 무음
+    ✅ 두 파일 모두 부재 → 무음
+    ✅ marker가 21번째 줄 → 무음 (20줄 창 고정)
+  
+  D4. 경계 — 20줄 창 · 상한
+    ✅ marker가 20번째 줄 → 주입 (off-by-one 경계)
+    ✅ 501줄 → 주입 + 상한 경고(파일명·줄수·상한·이관처)
+    ✅ 상한 경고가 삭제가 아니라 이관을 말한다
+    ✅ 500줄 → 주입하되 상한 경고 없음 (경계)
+  
+  D5. 조언층은 절대 던지지 않는다
+    ✅ 빈 stdin → 무음 · exit 0
+    ✅ 깨진 JSON stdin → 무음 · exit 0
+    ✅ payload에 cwd가 없음 → process.cwd() 폴백 · 재개점 없으므로 무음
+  
+  통과 30/30
+  ✅ 연속성 훅/스위치 통과 — 스위치 왕복 · 안전훅 독립 · 결정표 · 무본문 주입
+
+===== [음성] node interactive/scripts/test-spec-html.mjs  → exit 0
+    [ok ]    └ 출력 파일을 만들지 않는다
+    [ok ]    └ 기존 출력 파일은 바이트 그대로
+    [ok ]    └ 임시 파일 잔재 없음
+    [ok ] xlsx: 무인자 → exit 2 · 사용법 안내
+    [ok ] xlsx: 위치 인자 하나 → exit 2 · 사용법 안내
+    [ok ] xlsx: 모르는 옵션 --draft → exit 2 · 사용법 안내
+    [ok ] md: --lang 값 없음 → exit 2 · 사용법 안내
+    [ok ] md: --append 값 없음 → exit 2 · 사용법 안내
+    [ok ] md: 출력 = 입력 → exit 2 · 사용법 안내
+    [ok ]    └ 사용법 오류는 아무 파일도 만들지 않았다
+  ⑹ openInBrowser
+    [ok ] 기동 수락 → {ok:true} · detach · unref
+    [ok ] 기동 오류 이벤트 → {ok:false, reason} · 던지지 않음
+    [ok ] spawn 자체가 던짐 → {ok:false} · 던지지 않음
+    [ok ] win32: cmd.exe start "" "<경로>" (verbatim)
+    [ok ] darwin: open <경로>
+  ⑺ runCli stdout 계약
+    [ok ] --open 없음: WROTE <절대경로>만 · openImpl 호출 0 · exit 0
+    [ok ]    └ WROTE 경로는 절대경로
+    [ok ] --open + 수락 → WROTE · OPENED · exit 0
+    [ok ] --open + 실패 → OPEN-FAILED <사유> · 그래도 exit 0
+    [ok ] render 실패 → exit 1 · stderr 한 줄 · stdout 없음 · 파일 없음
+    [ok ] 사용법 오류 → exit 2 · 사용법 안내
+  
+  통과 92/92
+
+===== [음성] node interactive/scripts/test-check-conventions-note.mjs  → exit 0
+    [ok ] ⑹ 같은 이름 파일이 modules/common/에만 있음
+    [ok ] ⑺ 출처 둘 중 둘째만 틀림
+    [ok ]    └ 사유가 둘째 출처를 말한다
+    [ok ] ⑻ 줄 상한 초과 (71줄)
+    [ok ]    └ 사유가 줄 수를 말한다
+    [ok ] ⑼ 줄 상한 경계 (70줄)
+    [ok ] ⑽ 바이트 상한 초과 (줄은 적게)
+    [ok ]    └ 사유가 바이트를 말한다
+    [ok ] ⑾ 정본 표식 누락
+    [ok ]    └ 사유가 「표식 부재」다
+    [ok ] ⑿ 사본 표식 누락
+    [ok ]    └ 사유가 그 사본을 지목한다
+    [ok ] ⒀ 사본 표식 중복
+    [ok ]    └ 사유가 「중복」을 말한다
+    [ok ] ⒁ begin만 있고 end 없음
+    [ok ]    └ 사유가 create-object.md를 지목한다
+    [ok ] ⒂ CRLF 사본 vs LF 정본
+    [ok ] ⒃ --canonical-only + 사본 불일치
+    [ok ] ⒄ --canonical-only + 정본 출처 표식 누락
+    [ok ] ⒅ 모르는 인자 → exit 2
+    [ok ]    └ 출력이 사용법 안내이지 위반 판정이 아니다
+    [ok ] ⒆ 정본 파일 부재
+    [ok ]    └ 사유가 정본 경로를 말한다
+  
+  통과 35/35
+
+===== [공방] python .claude/hooks/test-block-dangerous-bash.py  → exit 0
+    [ok ] node -e 큰따옴표 안 백틱 — 기대 deny / 실제 deny
+    [ok ] bash -c 큰따옴표 안 백틱 — 기대 deny / 실제 deny
+    [ok ] python -c 큰따옴표 안 백틱 — 기대 deny / 실제 deny
+    [ok ] 큰따옴표 안 백틱 — 명령 중간(위치 불문) — 기대 deny / 실제 deny
+    [ok ] 인용 없는 heredoc 본문의 백틱 — 기대 deny / 실제 deny
+    [ok ] 인용 없는 heredoc — <<- 변형 — 기대 deny / 실제 deny
+    [ok ] 인용 없는 명령줄의 맨 백틱 — 기대 deny / 실제 deny
+    [ok ] 작은따옴표 안 백틱 — 기대 allow / 실제 allow
+    [ok ] 작은따옴표 안 백틱 — node 템플릿 리터럴 — 기대 allow / 실제 allow
+    [ok ] 역슬래시로 이스케이프된 백틱 — 기대 allow / 실제 allow
+    [ok ] 인용된 heredoc 본문의 백틱 — 기대 allow / 실제 allow
+    [ok ] 큰따옴표로 인용된 heredoc 본문의 백틱 — 기대 allow / 실제 allow
+    [ok ] 백틱 없는 평범한 명령 — 기대 allow / 실제 allow
+    [ok ] 백틱 없는 큰따옴표 + $() 치환 — 기대 allow / 실제 allow
+    [ok ] 회귀: rm -rf — 기대 deny / 실제 deny
+    [ok ] 회귀: git reset --hard — 기대 deny / 실제 deny
+    [ok ] 회귀: curl | bash — 기대 deny / 실제 deny
+    [ok ] 회귀: Remove-Item -Recurse -Force — 기대 deny / 실제 deny
+    [ok ] 회귀 음성: 평범한 rm은 통과 — 기대 allow / 실제 allow
+    [ok ] 백틱 deny 사유가 대안(Write/Edit · $(...))을 안내한다
+  
+  통과 20/20
+
+===== [공방] python .claude/hooks/test-session-start-context.py  → exit 0
+    PASS  exit 0
+    PASS  stdout이 SessionStart 주입 JSON
+    PASS  ① HANDOFF 재개점 안내
+    PASS  ② 원격 대조 지시
+    PASS  ③ R1 유물 미주입
+    PASS  ④ HARNESS_RUN 침묵
+  
+  전부 통과
+
+===== [공방] node scripts/check-wiki.mjs  → exit 0
+  스캔 루트   : <repo>
+  위키 구역   : docs/reference/wiki (페이지 8개)
+  측정 정의   : CRLF 정규화 후 줄 번호 1-based · 인라인 마크다운 링크만
+    OK ① 링크 무결성         상대 .md 링크 113개
+    OK ② 고아 검출          분모 43개 (아카이브 2종 내부·INDEX 자신 제외) · 발견 링크 113개(인용 구간 밖)
+    OK ③ D-번호 실재        표제 177개 대조
+    OK ④ 파생물 배너         페이지 8개
+    OK ⑤ 부재 = 위반        docs/reference/wiki 있음 · INDEX.md 있음
+    OK ⑥ 배선 앵커          CLAUDE.md·HANDOFF.md ← "docs/reference/wiki/INDEX.md"
+  
+  ✅ 위키 게이트 통과 — 콜드 층 위키가 구조적으로 살아 있다
+
+===== [공방] node scripts/test-check-wiki.mjs  → exit 0
+    [ok ]    └ 판정 지도
+    [ok ]    └ 사유에 "입구 INDEX.md가 없다"
+    [ok ]    └ 사유에 "고아"
+    [ok ]    └ 사유에 "건너뜀" 없음
+    [ok ]    └ 사유에 "위키 디렉터리가 없다" 없음
+    [ok ] ⒣ ③의 DECISIONS.md 부재 분기 — exit 1
+    [ok ]    └ 판정 지도
+    [ok ]    └ 사유에 "결정 로그가 없다"
+    [ok ]    └ 사유에 "DECISIONS.md"
+    [ok ]    └ 사유에 "표제에 없다" 없음
+    [ok ] ⒠ --root= 형태 · 깨끗한 트리 — exit 0
+    [ok ]    └ 판정 지도
+    [ok ] ⒠ --root= 형태 · 고아 트리 (fixture를 읽었다는 증거) — exit 1
+    [ok ]    └ 판정 지도
+    [ok ]    └ 사유에 "orphan.md"
+  ❌ --root 뒤에 디렉터리가 없다. 사용: --root <dir> 또는 --root=<dir>
+    [ok ] ⒡ --root 값 없음 — exit 1
+    [ok ]    └ 한 줄 오류가 --root를 지목한다
+    [ok ]    └ 실트리를 재지 않았다 (판정 요약 없음)
+  ❌ --root= 뒤에 디렉터리가 없다. 사용: --root <dir> 또는 --root=<dir>
+    [ok ] ⒡ --root= 빈 값 — exit 1
+    [ok ]    └ 한 줄 오류가 --root를 지목한다
+    [ok ]    └ 실트리를 재지 않았다 (판정 요약 없음)
+  
+  통과 68/68
+
