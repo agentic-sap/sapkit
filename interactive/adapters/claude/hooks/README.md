@@ -17,10 +17,27 @@
 |---|---|---|---|---|
 | `block-forbidden-tables.mjs` | PreToolUse (`GetTableContents`\|`GetSqlQuery`) | 서버 blocklist의 상위 호환 — 활성 프로파일별(`.sapkit/config.json`의 `blocklistProfile`: `minimal`\|`standard`\|`strict`\|`custom`) 테이블 차단을 **호출 전에** 판정 | fail CLOSED(빈 페이로드·파싱 실패·blocklist 로드 실패·빌트인 0건 시 deny) | `blocklistProfile` 미설정 시 **strict** 기본값(서버는 standard) · `.sapkit/config.json`의 `blocklistProfile`(4종, `custom`은 서버엔 없는 값) · `blocklist-extend.txt`/`blocklist-custom.txt` 파일 · deny/ask 확인창 |
 | `tier-readonly-guard.mjs` | PreToolUse (Create/Update/Delete/Activate/Patch/Release/Write*, RunUnitTest, Runtime\*Profiling, ReloadProfile) | 서버 tier 게이트와 같은 판정(QA/PRD write·실행 차단)을 클라이언트에서 한 번 더 | fail CLOSED(tier 미해석 시 deny) | 서버와 같은 차단을 클라이언트 레벨에서 이중화 — 훅이 없어도 서버가 이미 담당(아래 표) |
-| `prefer-sqlquery-explicit-fields.mjs` | PreToolUse (`GetTableContents`\|`GetSqlQuery`) | 비용/UX 조언(잔소리) — 전체 컬럼 조회·`SELECT *` 시 확인 요구, COUNT 등 집계는 예외 | fail OPEN | 확인창(Claude 권한 모드와 무관하게 뜬다 — 정상 모드든 bypass/자동수락 모드든 훅의 ask/deny는 별도 경로) |
+| `prefer-sqlquery-explicit-fields.mjs` | PreToolUse (`GetTableContents`\|`GetSqlQuery`) | 비용/UX 조언(잔소리) — 전체 컬럼 조회·`SELECT *` 시 확인 요구, COUNT 등 집계는 예외 | fail OPEN | 확인창(Claude 권한 모드와 무관하게 뜬다 — 정상 모드든 bypass/자동수락 모드든 훅의 ask/deny는 별도 경로) · 활성 프로파일 `config.json`의 `wideReadGuard: "off"`로 DEV/QA에서만 끌 수 있다(PRD는 항상 ask — 아래 소절) |
 | `offline-code-analysis.mjs` | PostToolUse (Edit/Write/MultiEdit의 `.abap` · MCP Create/Update) | 로컬 품질 조언(D-049) — **플러그인에 동봉된 검사기 번들**(`checker/sapkit-checker.bundle.cjs`)을 `analyze --stdin --format json`으로 띄워 13룰 판정을 모델에 되먹임, 절대 차단하지 않음 | fail OPEN(번들 부재·기동 실패·시간초과·파싱 실패 시 무음 통과) | 해당 없음 — 번들이 플러그인과 함께 오므로 내려받거나 설치할 것이 없는 순수 부가 기능 |
 | `syntax-checker.mjs` | PostToolUseFailure (MCP ABAP Create/Update 실패) | 실패 직후 `CheckSyntax` 실행을 제안하는 조언 | 해당 없음(advisory, 차단하지 않음) | 해당 없음 |
 | `transport-validator.mjs` | PreToolUse (MCP ABAP Create/Update, 비-`$TMP`) | 이송 요청 누락 시 상기시키는 조언(non-blocking) | 해당 없음(advisory, 차단하지 않음) | 해당 없음 |
+
+### `prefer-sqlquery-explicit-fields` 끄기 — `wideReadGuard`
+
+전체 컬럼 조회 확인창이 DEV/QA에서 번거로우면 활성 프로파일의 `config.json`에 적는다
+(`~/.sapkit/profiles/<별칭>/config.json`, 단일 프로파일 프로젝트는 `.sapkit/config.json`):
+
+```json
+{
+  "wideReadGuard": "off"
+}
+```
+
+- 값이 문자열 `"off"`(대소문자·공백 무시) 또는 불리언 `false`일 때만 꺼진다. 오타·부재·읽기 실패는 모두 **켜짐**.
+- **`sap.env`의 `SAP_TIER`가 정확히 `DEV` 또는 `QA`일 때만** 먹는다. **PRD는 설정과 무관하게 항상 ask.**
+- tier를 못 읽으면(`sap.env` 없음 · `SAPKIT_HOME_DIR`가 없는 경로 · 비정규값) 확인창이 남는다 — PRD가 아님을 확인하지 못한 채 풀지 않는다.
+- tier는 프로파일의 `sap.env`를 **서버가 읽는 방식 그대로** 읽는다(`export ` 접두 인정). `SAP_TIER` 줄들이 서로 다르거나 별칭의 프로파일에 `sap.env`가 없으면 확인창이 남는다. 서버를 `MCP_ENV_PATH`/`--env-path`로 다른 파일에 붙였다면 훅은 그것을 보지 못한다(`tier-readonly-guard`와 같은 사각).
+- 이 훅은 비용 조언이라 안전 게이트가 아니다 — 행 추출 승인·blocklist(`block-forbidden-tables`)는 이 설정과 무관하다.
 
 ## 훅 없는 기본 상태의 보호 (정직 표)
 

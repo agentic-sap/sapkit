@@ -21,6 +21,18 @@
  * width is sometimes exactly what was wanted — meeting an unfamiliar
  * structure, or reading one puzzling row end to end.
  *
+ * The prompt can be switched off per profile: `"wideReadGuard": "off"` (or
+ * `false`) in the active profile's config.json, honored only when the active
+ * sap.env says SAP_TIER is DEV or QA. PRD always asks — a wide read there is
+ * the costly one, and the owner's setting must not be able to lift it. A tier
+ * that cannot be read as exactly DEV or QA (missing sap.env, a broken
+ * SAPKIT_HOME_DIR, an odd value) keeps the prompt for the same reason: when the
+ * hook cannot tell the system is not PRD, it assumes it might be. SAP_TIER lines
+ * are read as the server reads them (an `export ` prefix counts); lines that
+ * disagree, or an alias whose profile has no sap.env, count as unreadable. Config and
+ * tier are looked up only at the moment the hook is about to ask, and any
+ * failure while looking leaves the prompt on.
+ *
  * Failure mode — this hook fails OPEN, deliberately the opposite of the two
  * safety hooks beside it (block-forbidden-tables, tier-readonly-guard). Those
  * two protect data and systems, so a payload they cannot read has to stop the
@@ -28,6 +40,8 @@
  * nothing and the call proceeds. A cost hint that breaks must not become an
  * outage.
  */
+
+import { readFileSync } from 'node:fs';
 
 // Nothing on stdin within this window is treated as nothing at all.
 const STDIN_WAIT_MS = 1500;
@@ -83,6 +97,66 @@ function allowAndExit() {
   process.exit(0);
 }
 
+// The profile's off switch, read only when the hook is about to ask. Returns the
+// switch and the tier as found; `tier` is null when it cannot be read. Any throw
+// — including the shared resolver failing to load — answers "switch not off".
+// The tier is read raw on purpose: `normalizeTier()` turns unknown values into
+// DEV, which would honor "off" for a tier nobody could read.
+//
+// The tier lines are read the way the server reads them (an `export ` prefix
+// counts), by this hook itself rather than the shared dotenv reader, which does
+// not know that prefix. Readers disagree on which duplicate wins, so any
+// disagreement among SAP_TIER lines counts as unreadable — and so does an alias
+// whose own profile has no sap.env, where the shared lookup would quietly fall
+// back to a project-local file the server would never connect with.
+async function readGuardState() {
+  try {
+    const { readActiveConfigJson, readActiveAlias, resolveSapEnvPath } = await import('../lib/profile-resolve.mjs');
+    const cwd = process.cwd();
+    const raw = readActiveConfigJson(cwd)?.config?.wideReadGuard;
+    const off = raw === false || (typeof raw === 'string' && raw.trim().toLowerCase() === 'off');
+
+    const alias = readActiveAlias(cwd);
+    const hit = resolveSapEnvPath(cwd);
+    if (!hit || (alias && hit.source !== 'profile')) return { off, tier: null };
+
+    const values = [];
+    for (const rawLine of readFileSync(hit.path, 'utf8').split(/\r?\n/)) {
+      const line = rawLine.trim().replace(/^export\s+/, '');
+      if (!line || line.startsWith('#')) continue;
+      const eq = line.indexOf('=');
+      if (eq <= 0 || line.slice(0, eq).trim() !== 'SAP_TIER') continue;
+      let value = line.slice(eq + 1).trim();
+      if (value.length >= 2 && (value[0] === '"' || value[0] === "'") && value.endsWith(value[0])) {
+        value = value.slice(1, -1);
+      }
+      values.push(value.trim().toUpperCase());
+    }
+    const tier = values.length > 0 && values.every((v) => v === values[0]) ? values[0] : null;
+    return { off, tier };
+  } catch {
+    return { off: false, tier: null };
+  }
+}
+
+// Ask — unless the profile switched the prompt off and the tier is DEV or QA.
+// The closing line of the prompt says which of those facts is in play.
+async function guardAsk(reason) {
+  const { off, tier } = await readGuardState();
+  const lowTier = tier === 'DEV' || tier === 'QA';
+  if (off && lowTier) allowAndExit();
+
+  let note = '';
+  if (!off && lowTier) {
+    note = `This is a ${tier} profile: set "wideReadGuard": "off" in the active profile's config.json to stop this prompt (DEV/QA only — PRD always asks).`;
+  } else if (off && tier === 'PRD') {
+    note = 'This profile is PRD, so "wideReadGuard": "off" is ignored here — PRD always asks.';
+  } else if (off) {
+    note = '"wideReadGuard" is off, but the SAP tier could not be read as DEV or QA, so the prompt stays.';
+  }
+  askAndExit(note ? `${reason}\n\n${note}` : reason);
+}
+
 /**
  * Does this statement's field list stand for "everything"?
  *
@@ -120,7 +194,7 @@ async function main() {
 
   if (/GetTableContents/i.test(tool)) {
     const table = String(args.table_name || args.table || '').toUpperCase();
-    askAndExit([
+    await guardAsk([
       'sapkit policy — credit-saving guard:',
       `  GetTableContents${table ? `(${table})` : ''} takes no field list, so it returns every column.`,
       '',
@@ -135,7 +209,7 @@ async function main() {
   if (/GetSqlQuery/i.test(tool)) {
     const statement = String(args.sql_query || args.sql || args.query || '');
     if (selectsEveryField(statement)) {
-      askAndExit([
+      await guardAsk([
         'sapkit policy — credit-saving guard:',
         '  Query uses SELECT * — every column of every matched row comes back.',
         '',
