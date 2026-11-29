@@ -53,6 +53,7 @@ Keys (exact list verified against the server bundle in Phase L2 — see
 | `industry` | key into [knowledge/industry/](knowledge/industry/) | triggered industry knowledge |
 | `country` | ISO key into [knowledge/country/](knowledge/country/) | triggered localization knowledge |
 | `blocklistProfile` | `minimal` \| `standard` \| `strict` (default) | table blocklist scope read by the data-protection hook/server guard |
+| `wideReadGuard` | `"off"` \| `false` \| absent (default: on) | the optional credit-saving hook's wide-read prompt (`SELECT *` / `GetTableContents`) — honored on DEV/QA only; PRD always asks |
 | `referenceLibraries` | array of `{name, path, note}` (optional) | local best-practice knowledge vaults — consulted by **any persona or procedure answering a business-practice question**, not only [ask-consultant](procedures/ask-consultant.md) — see below |
 
 ### `referenceLibraries` (optional, D-050)

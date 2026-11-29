@@ -14,7 +14,8 @@
 // 대상 4종 (PreToolUse에서 판정을 내는 훅):
 //   block-forbidden-tables.mjs           fail CLOSED — deny / warn은 ask
 //   tier-readonly-guard.mjs              fail CLOSED — tier 미해석도 deny
-//   prefer-sqlquery-explicit-fields.mjs  fail OPEN   — 파싱 실패는 통과(비대칭이 설계)
+//   prefer-sqlquery-explicit-fields.mjs  fail OPEN   — 파싱 실패는 통과(비대칭이 설계) ·
+//                                        ask 직전에만 wideReadGuard 스위치·tier를 읽는다(PRD·미해석은 항상 ask)
 //   transport-validator.mjs              advisory    — additionalContext, 차단 없음
 // 범위 밖: `offline-code-analysis.mjs`(PostToolUse · 검사기 번들 기동) ·
 //          `syntax-checker.mjs`(PostToolUseFailure) · `install-hooks.mjs`(설치기).
@@ -22,7 +23,7 @@
 // ─────────────────────────────── 격리 ──────────────────────────────────────
 // 훅이 읽는 런타임 상태를 전부 임시 세계로 고정해 머신 상태와 무관하게 만든다.
 //  · cwd = 임시 프로젝트 fixture. 두 fail-closed 훅은 cwd에서 위로 걸어 `.sapkit`을
-//    찾으므로 **cwd가 곧 정책 입력**이다. 모든 fixture의 `.sapkit`은 profile state를
+//    찾으므로 **cwd가 곧 정책 입력**이다(fields 훅도 ask 직전에 같은 walk로 스위치를 읽는다). 모든 fixture의 `.sapkit`은 profile state를
 //    최소 하나 갖는다(config.json ‖ sap.env ‖ active-profile.txt) — profile-resolve의
 //    walk가 "state 있는 첫 후보"를 고르므로, state가 없으면 상위 조상(예: 실 사용자
 //    홈)의 `.sapkit`을 집어 시험이 머신 의존이 된다.
@@ -89,6 +90,8 @@ function project(name, files) {
 }
 
 const cfg = (profile) => `${JSON.stringify({ blocklistProfile: profile }, null, 2)}\n`;
+const wideCfg = (value) => `${JSON.stringify({ wideReadGuard: value }, null, 2)}\n`;
+const wideEnv = (...lines) => `# fixture — 접속 정보 아님\nSAP_URL=https://example.invalid\n${lines.join('\n')}\n`;
 const sapEnv = (tier) => `# fixture — 접속 정보 아님\nSAP_URL=https://example.invalid\nSAP_TIER=${tier}\n`;
 
 const FIX = {
@@ -117,7 +120,33 @@ const FIX = {
   // 단일 프로파일(구 레이아웃) 폴백 — `<runtime>/sap.env`를 직접 읽는다.
   legacy: project('tier-legacy', { 'sap.env': sapEnv('dev') }),
 
-  // 런타임 상태를 전혀 읽지 않는 훅용 중립 cwd
+  // prefer-sqlquery-explicit-fields — wideReadGuard 스위치 (config.json ‖ sap.env 조합)
+  // 상태는 있으나 스위치 없음(가드 ON). config.json 없이 sap.env만.
+  wideOn: project('wide-on', { 'sap.env': sapEnv('dev') }),
+  // 단일 프로파일: sap.env + config.json이 둘 다 `.sapkit/`에 있다.
+  wideDev: project('wide-dev', { 'sap.env': sapEnv('dev'), 'config.json': wideCfg('off') }),
+  widePrd: project('wide-prd', { 'sap.env': sapEnv('prd'), 'config.json': wideCfg('off') }),
+  wideBool: project('wide-bool', { 'sap.env': sapEnv('dev'), 'config.json': wideCfg(false) }),
+  wideTypo: project('wide-typo', { 'sap.env': sapEnv('dev'), 'config.json': wideCfg('of') }),
+  wideBroken: project('wide-broken', { 'sap.env': sapEnv('dev'), 'config.json': '{ not json' }),
+  // 별칭 포인터: tier는 프로파일 홈의 sap.env, config.json은 런타임 디렉터리 쪽(프로파일에 없으면 폴백).
+  wideAliasDev: project('wide-alias-dev', { 'active-profile.txt': 'dev\n', 'config.json': wideCfg('off') }),
+  wideAliasQa: project('wide-alias-qa', { 'active-profile.txt': 'qa\n', 'config.json': wideCfg('off') }),
+  wideAliasWeird: project('wide-alias-weird', { 'active-profile.txt': 'weird\n', 'config.json': wideCfg('off') }),
+  // tier 줄 읽기 — 서버가 읽는 방식(export 접두 허용 · 중복 불일치는 미해석 · 인용부호 한 쌍만 벗김).
+  wideExportPrd: project('wide-export-prd', { 'sap.env': wideEnv('SAP_TIER=DEV', 'export SAP_TIER=PRD'), 'config.json': wideCfg('off') }),
+  wideExportPrdOnly: project('wide-export-prd-only', { 'sap.env': wideEnv('export SAP_TIER=PRD'), 'config.json': wideCfg('off') }),
+  wideExportDevOnly: project('wide-export-dev-only', { 'sap.env': wideEnv('export SAP_TIER=DEV'), 'config.json': wideCfg('off') }),
+  wideDoubleQuote: project('wide-double-quote', { 'sap.env': wideEnv('SAP_TIER="\'DEV\'"'), 'config.json': wideCfg('off') }),
+  wideDisagree: project('wide-disagree', { 'sap.env': wideEnv('SAP_TIER=DEV', 'SAP_TIER=QA'), 'config.json': wideCfg('off') }),
+  // 별칭 포인터인데 그 프로파일이 홈에 없음 → 로컬 sap.env(DEV)로 폴백하지 않는다.
+  wideGhost: project('wide-ghost', { 'active-profile.txt': 'ghost\n', 'sap.env': sapEnv('dev'), 'config.json': wideCfg('off') }),
+  // 별칭 dev + 로컬 sap.env DEV — 깨진 홈 처리가 빠지면 이 로컬 파일로 새어 allow가 된다.
+  wideAliasDevLocal: project('wide-alias-dev-local', { 'active-profile.txt': 'dev\n', 'sap.env': sapEnv('dev'), 'config.json': wideCfg('off') }),
+  // tier 출처 없음: config.json만(포인터도 sap.env도 없다).
+  wideNoTier: project('wide-notier', { 'config.json': wideCfg('off') }),
+
+  // 런타임 상태를 읽지 않는 경로용 중립 cwd (transport-validator · fields의 stdin 실패 2건)
   neutral: mk(path.join(ROOT, 'neutral')),
 };
 
@@ -255,20 +284,42 @@ const CASES = [
   { hook: 'tier', name: '파싱 실패 → fail-closed deny', cwd: FIX.qa, raw: '{ "tool_name": ', expect: 'deny', includes: ['could not parse hook payload', 'fails closed'] },
 
   // ══ prefer-sqlquery-explicit-fields ══
-  { hook: 'fields', name: 'GetTableContents → ask (전 컬럼 조회)', cwd: FIX.neutral, tool: T('GetTableContents'), input: { table_name: 'MARA' }, expect: 'ask', includes: ['credit-saving guard', 'GetTableContents(MARA)'] },
-  { hook: 'fields', name: 'SELECT * → ask', cwd: FIX.neutral, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA UP TO 10 ROWS' }, expect: 'ask', includes: ['Query uses SELECT *'] },
-  { hook: 'fields', name: 'SELECT DISTINCT * → ask (수식어 통과)', cwd: FIX.neutral, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT DISTINCT * FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *'] },
-  { hook: 'fields', name: 'SELECT mara.* → ask (테이블 접두 별표)', cwd: FIX.neutral, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT mara.* FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *'] },
-  { hook: 'fields', name: 'SELECT *, mandt → ask (콤마 분기)', cwd: FIX.neutral, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT *, mandt FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *'] },
-  { hook: 'fields', name: '집계 전용 COUNT(*) → allow', cwd: FIX.neutral, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT COUNT(*) FROM MARA' }, expect: 'allow' },
-  { hook: 'fields', name: '집계 전용 SUM(...) AS 별칭 → allow', cwd: FIX.neutral, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT SUM(netwr) AS total FROM VBAK' }, expect: 'allow' },
-  { hook: 'fields', name: '명시 필드 SELECT → allow', cwd: FIX.neutral, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT matnr, mtart FROM MARA UP TO 10 ROWS' }, expect: 'allow' },
+  { hook: 'fields', name: 'GetTableContents → ask (전 컬럼 조회)', cwd: FIX.wideOn, tool: T('GetTableContents'), input: { table_name: 'MARA' }, expect: 'ask', includes: ['credit-saving guard', 'GetTableContents(MARA)'] },
+  { hook: 'fields', name: 'SELECT * → ask', cwd: FIX.wideOn, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA UP TO 10 ROWS' }, expect: 'ask', includes: ['Query uses SELECT *'] },
+  { hook: 'fields', name: 'SELECT DISTINCT * → ask (수식어 통과)', cwd: FIX.wideOn, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT DISTINCT * FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *'] },
+  { hook: 'fields', name: 'SELECT mara.* → ask (테이블 접두 별표)', cwd: FIX.wideOn, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT mara.* FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *'] },
+  { hook: 'fields', name: 'SELECT *, mandt → ask (콤마 분기)', cwd: FIX.wideOn, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT *, mandt FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *'] },
+  { hook: 'fields', name: '집계 전용 COUNT(*) → allow', cwd: FIX.wideOn, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT COUNT(*) FROM MARA' }, expect: 'allow' },
+  { hook: 'fields', name: '집계 전용 SUM(...) AS 별칭 → allow', cwd: FIX.wideOn, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT SUM(netwr) AS total FROM VBAK' }, expect: 'allow' },
+  { hook: 'fields', name: '명시 필드 SELECT → allow', cwd: FIX.wideOn, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT matnr, mtart FROM MARA UP TO 10 ROWS' }, expect: 'allow' },
   // 채록된 공백: ABAP 별칭 표기 `t~*`는 별표 탐지 정규식(점 표기만 본다)에 걸리지 않는다.
   // 재구현이 이 구멍을 메우면 이 기대값을 의도적으로 갱신해야 한다.
-  { hook: 'fields', name: '채록된 공백: ABAP `t~*`는 탐지되지 않아 allow', cwd: FIX.neutral, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT t~* FROM MARA AS t' }, expect: 'allow' },
-  { hook: 'fields', name: '범위 밖 도구(ReadTable) → allow', cwd: FIX.neutral, tool: T('ReadTable'), input: { table_name: 'MARA' }, expect: 'allow' },
+  { hook: 'fields', name: '채록된 공백: ABAP `t~*`는 탐지되지 않아 allow', cwd: FIX.wideOn, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT t~* FROM MARA AS t' }, expect: 'allow' },
+  { hook: 'fields', name: '범위 밖 도구(ReadTable) → allow', cwd: FIX.wideOn, tool: T('ReadTable'), input: { table_name: 'MARA' }, expect: 'allow' },
   { hook: 'fields', name: '빈 stdin → fail-OPEN allow (비대칭)', cwd: FIX.neutral, raw: '', expect: 'allow' },
   { hook: 'fields', name: '파싱 실패 → fail-OPEN allow (비대칭)', cwd: FIX.neutral, raw: '{ "tool_name": ', expect: 'allow' },
+
+  // wideReadGuard 스위치 — 활성 config.json의 "off"는 tier가 정확히 DEV·QA일 때만 먹는다.
+  // 그 밖(PRD · 미해석 · 비정규값)은 스위치와 무관하게 ask가 남는다.
+  { hook: 'fields', name: '스위치: DEV + wideReadGuard off → SELECT * allow', cwd: FIX.wideAliasDev, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'allow' },
+  { hook: 'fields', name: '스위치: QA + off → SELECT * allow', cwd: FIX.wideAliasQa, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'allow' },
+  { hook: 'fields', name: '스위치: PRD + off → ask (PRD 바닥선)', cwd: FIX.widePrd, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *', 'PRD'] },
+  { hook: 'fields', name: '스위치: DEV + off → GetTableContents allow', cwd: FIX.wideDev, tool: T('GetTableContents'), input: { table_name: 'MARA' }, expect: 'allow' },
+  { hook: 'fields', name: '스위치: PRD + off → GetTableContents ask', cwd: FIX.widePrd, tool: T('GetTableContents'), input: { table_name: 'MARA' }, expect: 'ask', includes: ['GetTableContents(MARA)', 'PRD'] },
+  { hook: 'fields', name: '스위치 없음: DEV → ask + 끄는 법 안내', cwd: FIX.wideOn, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *', 'wideReadGuard'] },
+  { hook: 'fields', name: '스위치: off + tier 출처 없음 → ask', cwd: FIX.wideNoTier, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['could not be read as DEV or QA'] },
+  { hook: 'fields', name: '스위치: off + tier SANDBOX(비정규값) → ask', cwd: FIX.wideAliasWeird, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['could not be read as DEV or QA'] },
+  { hook: 'fields', name: '스위치: boolean false → allow', cwd: FIX.wideBool, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'allow' },
+  { hook: 'fields', name: '스위치: 오타("of")는 off가 아니다 → ask', cwd: FIX.wideTypo, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *'] },
+  { hook: 'fields', name: '스위치: SAPKIT_HOME_DIR가 없는 경로 → tier 미해석이라 ask', cwd: FIX.wideAliasDevLocal, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, env: { SAPKIT_HOME_DIR: MISSING_HOME }, expect: 'ask', includes: ['could not be read as DEV or QA'] },
+  { hook: 'fields', name: '스위치: 깨진 config.json → 읽히지 않으니 ask', cwd: FIX.wideBroken, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *'] },
+  { hook: 'fields', name: '스위치: SAP_TIER=DEV 뒤에 export SAP_TIER=PRD → 불일치라 ask', cwd: FIX.wideExportPrd, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['could not be read as DEV or QA'] },
+  { hook: 'fields', name: '스위치: export SAP_TIER=PRD 단독 + off → ask', cwd: FIX.wideExportPrdOnly, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['PRD'] },
+  { hook: 'fields', name: '스위치(대조): export SAP_TIER=DEV 단독 + off → allow', cwd: FIX.wideExportDevOnly, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'allow' },
+  { hook: 'fields', name: `스위치: SAP_TIER="'DEV'" (인용 이중) → 서버와 같이 미해석 ask`, cwd: FIX.wideDoubleQuote, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['could not be read as DEV or QA'] },
+  { hook: 'fields', name: '스위치: SAP_TIER=DEV와 SAP_TIER=QA 불일치 → ask', cwd: FIX.wideDisagree, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['could not be read as DEV or QA'] },
+  { hook: 'fields', name: '스위치: 별칭(ghost) 프로파일 부재 + 로컬 sap.env DEV → 폴백 안 함 ask', cwd: FIX.wideGhost, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['could not be read as DEV or QA'] },
+  { hook: 'fields', name: '스위치: off여도 명시 필드 SELECT는 그대로 allow', cwd: FIX.wideDev, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT matnr FROM MARA' }, expect: 'allow' },
 
   // ══ transport-validator (advisory — 차단하지 않는다) ══
   { hook: 'transport', name: 'CreateClass에 transport 없음 → advise', cwd: FIX.neutral, tool: T('CreateClass'), input: { name: 'ZCL_TEST', package_name: 'ZTEST' }, expect: 'advise', includes: ['TRANSPORT CHECK', 'creating', 'ZCL_TEST'] },

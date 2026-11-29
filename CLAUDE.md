@@ -256,7 +256,7 @@ node interactive/scripts/doctor.mjs                      # 3사 동기화 OK (�
 
 게이트 자체의 음성시험(게이트가 정말 거부하는지): `test-smoke-mcp.mjs` 31/31 ·
 `test-check-runtime-path-rename.mjs` 14/14 · `test-hook-switch.mjs` 13/13 ·
-`test-hook-decisions.mjs` 74케이스 ·
+`test-hook-decisions.mjs` 93케이스 ·
 `test-setup-state.mjs` 120/120 · `test-launch-toolsurface.mjs` 56/56 ·
 `test-codex-wire-mcp.mjs` 82/82(배포 복사본 실기동 포함) · `test-doctor.mjs` 47/47 ·
 `test-verify-checker.mjs` 21/21 · `test-check-doc-size.mjs` 15/15 ·

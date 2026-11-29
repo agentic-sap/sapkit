@@ -4682,3 +4682,22 @@ OOP 표본(`templates/oop-sample/`)의 `LCL_ALV`는 플러그인 소유 공용 �
 **정직 유보.** 권고 ①의 고침은 문장을 맞춘 것이지 행동을 잰 것이 아니다 — 「알아서 해줘」 장면이 실제로 덜 묻는지는 D-176 ⑴대로 다음 실사용이 본다. 리뷰어는 `Q-30`의 행별 분류 타당성과 위 다섯 밖의 게이트 재실행은 하지 않았다(합계 대조 · `Q-90` 채록 읽기).
 
 **영향.** 커밋 `50c10c71`. `HANDOFF.md` 재개점 · `docs/RUN-PLAN.md` 판Q 행에 리뷰 결과와 최종 적재값.
+
+## D-179 — 넓은 조회 확인창(`prefer-sqlquery-explicit-fields`)을 DEV/QA에서 끌 수 있게: 활성 프로파일 `config.json`의 `"wideReadGuard": "off"` · PRD는 항상 묻는다 (2026-11-29)
+
+**맥락.** 소유자 머신은 훅 6종을 사용자 설정(`~/.claude/settings.json`)에 레포 폴더 직결로 켜 두었다. 실습 프로젝트(IDES-DEV)에서 `GetSqlQuery`의 `SELECT *`마다 이 훅의 ask가 떴고, 그 프로젝트의 허용 목록에 도구가 이미 있어도 훅의 ask가 우선해 「다시 묻지 않기」로는 사라지지 않았다. 소유자: 「운영서버는 무조건 걸리는게 맞는거같은데 개발,품질은 아예 훅제거할수잇게 … 항상은아니고 사용자가 설정하는거에따라서」.
+
+**결정.** 소유자가 정한 것 — PRD는 항상 묻는다 · DEV/QA는 사용자 설정으로 끈다 · 기본은 지금 그대로. 메인이 정한 것 — 그 계약:
+- ① 자리는 활성 프로파일의 `config.json`(공유 리졸버 `readActiveConfigJson`) — `blocklistProfile`이 이미 사는 파일이다.
+- ② `"off"`(대소문자 · 공백 무시) 또는 `false`만 끈다. 그 밖의 값 · 부재 · 읽기 실패는 켜짐.
+- ③ tier는 활성 `sap.env`(경로는 공유 리졸버 `resolveSapEnvPath` · 판독은 훅 자체 — 아래 리뷰 회수)의 `SAP_TIER`를 날값으로 읽어 **정확히 DEV/QA일 때만** 스위치를 따른다. `normalizeTier()`는 쓰지 않는다 — 모르는 값을 DEV로 바꾸기 때문이다. PRD · 미해석 · 비정규값은 스위치와 무관하게 ask.
+- ④ 설정과 tier는 ask 직전에만 읽고, 읽다 실패하면 켜짐. 페이로드 단의 fail-open(빈 stdin · 파싱 실패 → 통과)은 그대로.
+- ⑤ 확인창 끝에 지금 작동하는 사실 한 줄 — 끄는 법 / PRD라 무시 / tier를 못 읽어 유지.
+
+**기각.** (a) 사용자 설정에서 훅 항목을 지우기 — 모든 tier에서 꺼져 「PRD는 무조건」을 지키지 못한다. (b) 끌 tier 목록을 값으로 받기(`["DEV","QA"]`) — 프로파일 하나는 tier 하나라 목록이 뜻을 더하지 않고, PRD를 적는 길만 연다. (c) 환경변수 스위치 — 프로파일과 tier의 짝이 깨진다. (d) 셋업 마법사의 키 목록(`setup-state.mjs` `CONFIG_KEYS`)에 넣기 — 범위 밖이다. 셋업은 모르는 키를 이미 보존한다.
+
+**정직 유보.** 이 훅은 비용 조언이지 안전 게이트가 아니다 — 행 추출 승인 · blocklist(`block-forbidden-tables`) · 서버 게이트는 이 스위치와 무관하다. 플러그인 판은 올리지 않았다(0.14.0 유지). 소유자 머신은 레포 폴더를 직결해 바로 먹지만, 배포본 반영은 다음 판 올림 때다. 실 SAP 무접속(P0)이며, 실사용 확인은 다음 실습에서 한다.
+
+**독립 리뷰 회수.** 새 컨텍스트의 읽기 전용 리뷰어(Sonnet)가 diff와 리졸버 · 엔진 파서를 대조하고 임시 디렉터리에서 훅을 직접 돌려 **R-PASS · 차단 0 · 권고 5**를 냈다. 권고 셋은 「PRD는 항상」을 실제로 깨는 길이었다 — ⓐ `export SAP_TIER=PRD` 줄을 공유 리졸버의 `readDotenv`는 못 보는데 서버(`sapkit-engine/src/profile/envFile.ts`)는 본다(`export ` 접두를 벗기고 마지막 줄이 이긴다) · ⓑ 따옴표를 두 겹 벗겨 `"'DEV'"`를 DEV로 읽었다(서버는 모르는 값) · ⓒ 별칭이 가리키는 프로파일에 `sap.env`가 없으면 리졸버가 프로젝트 쪽 `sap.env`로 넘어간다(서버는 연결 자체를 거부). 셋 다 반영했다 — 위 ③의 판독을 공유 리졸버의 `readDotenv`에서 **훅 자체 판독**으로 바꿔, `sap.env`의 `SAP_TIER` 줄을 전부(`export ` 접두 포함) 모아 **모두 같을 때만** 그 값을 tier로 보고(첫 줄이 이기는 `tier-readonly-guard`와 마지막 줄이 이기는 서버 어느 쪽과도 갈리지 않는다), 따옴표는 한 겹만 벗기며, 별칭이 있는데 출처가 프로파일이 아니면 미해석으로 본다. 나머지 둘 — ⓓ 홈 경로가 깨진 경우의 시험이 실제로 그 길을 타지 않았다(fixture에 프로젝트 쪽 DEV `sap.env`를 넣어 강화) · ⓔ 서버를 `MCP_ENV_PATH`/`--env-path`로 다른 파일에 돌리면 훅은 모른다(`tier-readonly-guard`와 같은 사각 — README에 한 줄)도 반영했다.
+
+**영향.** 훅 본체 · `test-hook-decisions.mjs` 74 → 93케이스(스위치 19 · 기존 fields 케이스는 상태 있는 fixture로 옮겨 조상 `.sapkit` 의존을 막음) · hooks README 소절 · `core/project-context.md` 표 한 줄 · `CLAUDE.md`와 CI 단계 이름의 케이스 수 · `HANDOFF.md` 재개점 · 위키 부기. 브랜치 `feat/wide-read-guard-tier`.
