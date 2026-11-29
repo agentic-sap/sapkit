@@ -167,7 +167,7 @@ CLI로 남고 **MCP 서버가 SAP 실행 표면을 소유한다**(D-044 ②).
 
 **작법 규칙을 지시서 본문에 실으니 규칙대로 짰다**(2026-11-09 · 판L · D-163·D-164·D-165 · 플러그인 0.13.0). 67줄 쪽지를 코드 생성 · 객체 생성 · 작은 수정 지시서와 리뷰 점검표 §8에 사본으로 싣고(정본 `conventions/clean-code-note.md` · 동기화 게이트 `check-conventions-note.mjs`), 상담가 역할 문서의 지식 통째 적재를 폴더 검색 문장으로 바꿨다(파일 삭제 0 · `analyze-code`만 원본 유지). 쪽지 조건 코드 시험 Opus 5/5 · Sonnet 4/5(판K 3/5 · 2/5 — 「쪽지가 먹힌다」), 쪽지를 받은 리뷰어 6/9 대 원본 4/9(채택), 상담 적재 22,957 → 2,290 토큰 — [감사 문서](../audits/2026-11-09-note-and-trim.md) §3. 표본이 작고 쪽지와 채점 규칙이 같은 뿌리라는 유보는 같은 문서 §5.
 
-**비용 조언 훅 하나는 tier에 따라 끌 수 있게 됐다**(2026-11-29 · D-179). 선택 훅 `prefer-sqlquery-explicit-fields`의 넓은 조회 확인창을 활성 프로파일 `config.json`의 `"wideReadGuard": "off"`로 끄되, `SAP_TIER`가 정확히 DEV/QA일 때만 따르고 PRD와 tier를 못 읽은 경우는 계속 묻는다. 안전 훅 둘(`block-forbidden-tables` · `tier-readonly-guard`)과 서버 게이트는 이 스위치와 무관하다 — 훅 기본 미설치(D-062)도 그대로다.
+**비용 조언 훅 하나는 tier에 따라 끌 수 있게 됐다**(2026-11-29 · D-179). 선택 훅 `prefer-sqlquery-explicit-fields`의 넓은 조회 확인창을 활성 프로파일 `config.json`의 `"wideReadGuard": "off"`로 끄되, `SAP_TIER`가 정확히 DEV/QA일 때만 따르고 PRD와 tier를 못 읽은 경우는 계속 묻는다. 안전 훅 둘(`block-forbidden-tables` · `tier-readonly-guard`)과 서버 게이트는 이 스위치와 무관하다 — 훅 기본 미설치(D-062)도 그대로다. 이 수정에서 빠뜨린 판 올림은 D-180이 뒤따라 0.14.1로 올렸다.
 
 **현행 번들의 버전·바이트·소스 핀은 이 페이지에 적지 않는다** — 정본은 `HANDOFF.md`의 📌표이고,
 구조의 정본은 [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md)다.
