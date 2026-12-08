@@ -1,0 +1,187 @@
+---
+name: screen-preview
+description: Draw a program's screens from its design document as one offline HTML page that looks like SAP GUI (Blue Crystal, default blue) — the selection screen with SAP's fixed columns, the ALV result list, custom screens, and pop-ups — with the screen list and numbered explanations on the left. create-program offers it once, right after the design document is written; it also turns an existing design document into a screen preview on request. Behind "화면 미리보기", "설계서 화면을 SAP 화면처럼", "화면 HTML로", "UI로 보여줘", "screen mockup", "show me the screens". Draws only what the design document says; values are invented examples, never SAP rows.
+---
+
+# Screen Preview — 화면 미리보기
+
+Turn the screens a design document describes into a page the user can look at
+the way they will meet the program in SAP: the selection screen, the result
+list, any custom screen and any pop-up, drawn in SAP GUI's look and joined by
+the buttons that move between them. A reading and drawing procedure: it never
+connects to SAP and never writes to it.
+
+## Purpose
+
+A design document says "radio group *view*: by document / by invoice" in a
+table. A business reader approves that line and only later, on the real
+screen, notices the radio buttons stacked vertically, the status painted as a
+red row instead of a light in the first column, or a pop-up nobody pictured.
+Those are design mistakes that are cheap before the build and expensive after.
+A drawing in SAP's own look lets the reader check the screen as a screen.
+
+The preview is a **view of `spec.md`**, never a second source of truth. It is
+generated from the document, it is never hashed, and it is never a gate input:
+approval stays bound to the SHA-256 of `spec.md` alone. Whatever the drawing
+shows must be readable in the document.
+
+## Use When
+
+- [create-program](./create-program.md) has just written `spec.md` and the user
+  said yes to its one screen-preview question.
+- The user asks for the screens of a design document — "화면 미리보기
+  만들어줘", "설계서 화면을 SAP 화면처럼 보여줘", "UI로 보여줘", "show me the
+  screens" — naming a file or pointing at "last time's" one (conversion-only:
+  no SAP connection, no interview, no other phase).
+
+## Do Not Use When
+
+- The user wants the design document itself as an easy-to-read page — that is
+  create-program's HTML copy of the design document.
+- The program already runs and the user wants its real screens captured —
+  this procedure draws from a document; it does not photograph SAP.
+- There is no design document — draw nothing from a conversation alone; the
+  document comes first (create-program).
+
+## Safety
+
+- **P0 offline.** No SAP connection is needed or made here.
+- **Values are invented.** Sample rows are representative values written for
+  the drawing — the acceptance criteria's worked examples are the first choice,
+  since the user already approved them. Never fetch rows from SAP for a
+  preview (`GetTableContents`, `GetSqlQuery`, or any other route): a preview is
+  not a reason to extract real data.
+- **Draw, don't decide.** The drawing shows what the document says. Where the
+  document is silent about something the drawing needs, see Step 2.
+
+## Step 1 — Identify the design document
+
+In a create-program run it is the run's own `.sapkit/program/{PROG}/spec.md`.
+On a conversion-only request: the file the user names; otherwise list the
+candidates found under `.sapkit/program/*/spec.md` and let the user pick (a
+picker where the host has one, prose otherwise).
+
+## Step 2 — Decide the screens
+
+One screen entry for each screen the document describes, in the order the user
+meets them:
+
+- the **selection screen** (blocks, fields, radio groups, checkboxes, buttons);
+- the **result list** (ALV columns in order, key columns, status icon column,
+  totals, buttons, what a double-click does);
+- any **custom screen** (dynpro) with its fields and table;
+- any **pop-up** — confirmation, message, input, a detail list;
+- the **status-bar message** of a screen, where the document names one.
+
+Read layout off the document: which fields share a line, how a row shows its
+status, which columns are hidden by default. Where the document is silent
+about a detail the drawing cannot avoid (the order of two columns, whether a
+radio group is one line or stacked):
+
+- **inside a create-program run, before approval** — decide it the simplest
+  way that matches the package convention or SAP's default, write it into the
+  document's "What I decided for you" part, then draw it (the document is still
+  a draft at this point, so this is part of writing it). If the gate has
+  already shown the front section (the preview was asked for at the gate),
+  show the lines that changed again before taking the gate's answer, as a
+  change to the document at the gate is handled;
+- **otherwise** (conversion-only, or an approved document) — draw SAP's
+  default, do not touch `spec.md`, and name each such assumption in the reply.
+
+## Step 3 — Write the screen definition
+
+Write `.sapkit/program/{PROG}/{PROG}-screens.json`. Labels are the texts the
+user will see — selection texts and column headings in the language the
+document gives them. Put a `note` on each element the document says something
+about (required, default, what it does, when it is hidden) — one short sentence
+taken from the document, not a new fact; notes become the numbered
+explanations. Keep sample rows few — enough to show each status or case the
+document names, usually three to eight; a count the document gives ("24 lines
+checked") goes in the status-bar message, not into 24 rows.
+
+The format (the renderer rejects any key not listed here, with the path of the
+offending element):
+
+```text
+{ program, title, tcode?, system?, source?, screens: [screen, ...] }   first screen must not be a popup
+         system = a neutral label such as "DEV" — never a host name or a customer's system id
+         (the page is meant to be mailed) · source = the design document's file name
+
+screen   id, kind, name                       kind: selection | list | screen | popup
+         title?, about?                       about = 1–2 sentences for the left panel
+         selection: next? (what F8/Execute opens), back?, menu?, toolbar?, blocks?, message?
+         list / screen: back?, menu?, toolbar?, header? [lines], blocks?, grid?, message?
+         popup: over? (window behind it), icon? (question|info|warning|error), text? [lines],
+                blocks?, grid?, buttons?
+block    { title?, frame? (default true), items: [item, ...] }
+item     param  { label, value?, len?, required?, display?, note? }
+         range  { label, low?, high?, len?, required?, single? (no interval), note? }   select-options
+         radio  { label?, options: [{ label, on? }, ...], inline? (one line), note? }
+         check  { label, on?, note? }
+         list   { label, value?, len?, note? }                                          listbox
+         button { text, icon?, to?, does?, note? }
+         text   { text, note? }    ·   skip {}  (blank line)
+button   { text?, icon?, key?, to?, does?, note? }      to = screen id it opens · does = one line
+                                                         it shows when pressed (anything off-page)
+grid     { title?, columns: [col, ...], rows?: [row, ...], totals?: row, toolbar?: [button],
+           standard? (ALV standard toolbar, default true), select? (row selector, default true) }
+         or a list of grids — a split screen, drawn top to bottom
+col      { label, name?, type? (text|num|date|icon|check), key?, len?, does?, color?
+           (blue|green|yellow|orange|red), edit?, note? }
+row      [cell, ...] in column order, or { <column name or label>: cell }
+         icon cells: green | red | yellow | gray (LED) · check cells: true / "X"
+message  { type: S|W|E|I, text }
+icon     execute enter save back cancel print find detail filter sum export create change
+         display delete refresh upload download check mail lock unlock info warning error
+         question grid help
+```
+
+`len` is the visible length in characters (1–132). A selection screen gets the
+Execute (F8) button by itself; `next` says where it leads.
+
+## Step 4 — Render and open
+
+```text
+node PLUGIN_ROOT/tools/spec/screens-to-html.mjs .sapkit/program/{PROG}/{PROG}-screens.json \
+     .sapkit/program/{PROG}/{PROG}-screens.html --lang <conversation language> [--draft] --open
+```
+
+- **Draft or final** — the same test as the design document's HTML copy: if
+  `approval.json` exists and its `spec_sha256` matches the current `spec.md`,
+  the preview is final; otherwise add `--draft` (a "not yet approved" badge).
+- **Exit 1** names the offending element (`screens[1].grid.rows[2]: has 12
+  cells but the grid has 13 columns`). Fix the JSON and run again — never edit
+  the HTML by hand. Exit 2 is a usage error.
+- The renderer prints `WROTE <path>`, then `OPENED` (the browser launch was
+  accepted — not proof a window appeared) or `OPEN-FAILED <reason>` (still
+  exit 0). Add `--open` only the first time a preview is made in this run.
+
+## Step 5 — Report
+
+In the user's language and in plain words: that the screen preview was made
+and opened in their browser (or could not be opened, and where it is), which
+screens it shows, and — outside a create-program run — each assumption from
+Step 2. Always give the file path. Never the renderer's name, its flags or the
+JSON's key names.
+
+## Keeping it current
+
+If `{PROG}-screens.html` exists next to `spec.md`, it follows the document:
+every time `spec.md` is rewritten (a change request, the approval appended, a
+later change), update `{PROG}-screens.json` to match and render again under the
+draft-or-final test, then say in one line that the preview was updated too —
+without reopening it. At approval, render only after `approval.json` is written,
+so the test sees the approval. The file's existence is the only signal; nothing
+is recorded for it in `state.json`.
+
+A change the user asks for while looking at the preview ("put those radio
+buttons on one line") is a change to the design: it goes into `spec.md` first,
+then into the drawing. Inside a create-program run before approval it is an
+ordinary change request to the document.
+
+## Artifacts
+
+- `.sapkit/program/{PROG}/{PROG}-screens.json` — the screen definition (an
+  intermediate drawn from `spec.md`; never hashed, never a gate input)
+- `.sapkit/program/{PROG}/{PROG}-screens.html` — the screen preview, one
+  offline file that can be sent by mail or chat

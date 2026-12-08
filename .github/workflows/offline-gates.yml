@@ -168,6 +168,14 @@ jobs:
       - name: 명세 HTML 렌더러 게이트 (탭·병합·그림·목차·슬러그·무력화·exit 계약·결정성)
         run: node interactive/scripts/test-spec-html.mjs
 
+      # ── 화면 미리보기 렌더러 게이트 (D-181) ─────────────────────────────────
+      # screens-to-html이 화면 정의(JSON)로 만드는 SAP GUI 모양 한 파일을 잰다 —
+      # 화면·요소 수 · 설명 번호 짝 · 선택화면 고정 열 · ALV(LED·합계·분할) ·
+      # 이스케이프 · CSP 해시 · 외부 참조 0 · 정의 거부(경로 포함) · exit 1/2 계약과
+      # 기존 출력 보존 · 결정성 · ko/en/ja. 시험 자료는 실행 때 만든다 · 브라우저 0.
+      - name: 화면 미리보기 렌더러 게이트 (구조·설명 번호·ALV·안전·거부·exit 계약·결정성)
+        run: node interactive/scripts/test-screens-html.mjs
+
       # ── 콜드 층 위키 구조 게이트 (설계 2026-08-23-project-brain-design §2.11 ·
       # §4.6-5 · D-137 · 판W) ─────────────────────────────────────────────────
       # `docs/` 하위 링크를 재는 게이트가 이 레포에 없었다 — 기존 check-links.mjs의

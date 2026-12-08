@@ -33,7 +33,8 @@ shown to the user and explicitly approved.
 design document's front section (all six parts, as the create-program procedure
 defines them — the last names package, transport, and delivery path), the
 file's path, and two statements: the technical part is expanded in the chat on
-request, and an HTML copy can be made. Approval still binds the **whole file** —
+request, and an HTML copy can be made. Where a screen preview was made (asked
+once before the gate, never as part of it), its path goes with the file's. Approval still binds the **whole file** —
 the hash covers all of `spec.md`.
 
 **The question is exactly one**, carrying one clause: the build may stop and ask

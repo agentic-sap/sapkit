@@ -181,6 +181,24 @@ D-152(실사용 교훈 승격 5차)가 조사하고 **고치지 않은** 것들�
 3. **`DYNPRO_DELETE` · `CUA_DELETE`는 실기 0이다** — D-134 유보 ②의 남은 부분. `CUA_WRITE`와
    `DYNPRO_INSERT`는 위 실사용으로 한 번씩 돌았다.
 
+## 2-e. 2026-12-08 신규 등재 — 피드백 수확에서 (D-181 · 코드 무접촉)
+
+전역 피드백 기록(2026-10-26 · 2026-10-26 2차 · 2026-12-07)을 거둬들이며 등재했다. **등재만** — 이번 작업(D-181)은
+엔진을 고치지 않았고, 수리는 **다음 별건으로 추천**했다.
+
+1. **`UpdateInclude`/`UpdateProgram`의 `activate:true`가 활성화 런의 실행 여부를 보지 않고 성공을 답한다** —
+   **관측 1회 + 코드 대조.** 2026-10-26(KR-DEV) `UpdateInclude(activate:true)`가 「source updated and activated
+   successfully」를 냈는데 직후 `REPOSRC`에 그 인클루드의 `R3STATE='I'` 행이 남아 있었다. 코드는
+   `sapkit-engine/src/tools/write/updateInclude.ts`의 활성화 단계가 오류 목록만 보고 런 플래그
+   (`activationExecuted`·`checkExecuted`)를 보지 않는다 — `ActivateObjects`는 장부 **D141**로 이미 그 플래그를
+   본다. 수리 후보 — 같은 판정을 두 쓰기 도구의 활성화 단계에 옮기기(실행 안 됨 = 도구 오류).
+2. **「활성화할 수 없는 비활성 상태」가 세 번 났다**(2026-09-04 · 2026-10-26 · 2026-12-07) — 마지막 회는
+   `ActivateObjects`가 `not_executed`를 **정직하게** 냈고 `UpdateInclude` 전체 소스 + `activate:true` 한 번으로
+   풀렸다. 2026-10-26 2차 기록은 원인 후보로 **쓰기 뒤 `DWINACTIV`(비활성 워크리스트) 미등록**을 들었다 —
+   `DWINACTIV` 0행이었고 `RS_INSERT_INTO_WORKING_AREA`로 등록하자 활성화가 됐다(**가설** · 어느 쓰기 조건에서
+   빠지는지 미상). 수리 후보 — 활성화가 실행 안 됐을 때 워크리스트 등록을 확인해 원인으로 말하기 · 쓰기
+   직후 등록 확인.
+
 ## 3. 소유자 결정 대기 — 1건
 
 **실행을 경유한 데이터 쓰기에는 기계 차단면이 0이다**(피드백 2026-08-19 3차). 행
