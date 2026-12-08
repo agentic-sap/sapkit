@@ -452,6 +452,7 @@ Adopt the [sap-writer](../personas/sap-writer.md) persona for this step. The spe
 - Produce a functional + technical spec out of `plan.md`
 - **CBO reuse (mandatory when `cbo-context.md` exists)**: every spec section that references an existing CBO asset must name it explicitly (e.g., "writes to existing table `ZSD_ORDER_LOG`") and include a one-line reason for reuse.
 - **Customization reuse (mandatory when `customization-context.md` exists)**: when the spec extends a BAdI / SMOD / form-based exit / append, it MUST reference the existing `Z*`/`Y*` implementation class, CMOD project, include, or append structure by name (e.g., "add new method to existing BAdI impl `ZCL_SD_ORDER_IMPL`"; "extend existing append `CI_VBAK_ZZ` with field `ZZ_DELIVERY_PRIORITY`"). Never silently introduce a parallel Z-object when a reuse target exists in `customization-context.md`.
+- **Screen layout (when the program has a screen)**: the input and output parts say how the screen is laid out, not only which fields — blocks, fields that share a line (a radio group on one line or stacked), the result columns in order, and how a row shows its status. Follow an existing report in the same package where there is one (connected: one `GrepPackages` look for `BEGIN OF LINE` and `ICON_LED`); otherwise decide it and list it under "What I decided for you".
 - **MANDATORY before writing**: follow the conventions note (Shared Conventions above), and open and read every remaining shared convention file that applies to the program type — [alv-rules.md](../knowledge/abap/conventions/alv-rules.md) when the plan includes ALV output, [oop-pattern.md](../knowledge/abap/conventions/oop-pattern.md) if OOP, [include-structure.md](../knowledge/abap/conventions/include-structure.md). The spec must NOT carry an instruction that contradicts these conventions (e.g., "build LVC_T_FCAT manually" contradicts the SALV-factory rule in alv-rules.md). Where the spec describes a technique, paraphrase the approach the convention prescribes — never invent a shortcut.
 - File: `.sapkit/program/{PROG}/spec.md`
 
@@ -554,6 +555,20 @@ rationale live in "What was decided, and why" above, not here.
 - **What the user said**: <their approval, verbatim, in their own language>
 ```
 
+### Screen preview — one question, before the gate
+
+When `spec.md` is first written in a run and the program has a screen (a
+selection screen, a list, a custom screen or a pop-up), ask once — in plain
+words, before the gate is shown — whether the screens should also be drawn the
+way SAP will show them, as a page that opens in the browser; recommend yes.
+Yes → follow the screen-preview procedure (`screen-preview`, in this folder),
+then show the gate. No → go to the gate and do not ask again in this run (the
+user can still ask for it later; the answer is not recorded, so a resumed run
+may ask once more). This is not the gate's question, and its
+answer is not approval. A program with no screen skips the question. Whenever
+`spec.md` is rewritten and `{PROG}-screens.html` exists, bring the preview up to
+date as that procedure's "Keeping it current" says.
+
 ## Spec Approval Gate (human gate)
 
 Once the interview and the dig-out stage close (every dimension and blank closed and recorded), Phase 2 has produced `plan.md`, and Phase 3 has produced `spec.md`, this gate MUST run before any `Create*` / `Update*` call. What it shows, its one question, what counts as approval, and how changes are handled are set by the [approval-gates policy](../policies/approval-gates.md) Gate A; the steps below apply it and never restate it in a narrower form.
@@ -564,7 +579,8 @@ Required steps:
    the file and is expanded in the chat whenever the user asks, and an
    easy-to-read HTML copy can be made and opened in their browser
    ([HTML copy of the design document](#html-copy-of-the-design-document-on-request)
-   below). Approval still binds the whole file.
+   below). Approval still binds the whole file. Where a screen preview was made,
+   say where it is in the same breath.
 2. **Block all further progress** — no `CreateProgram`, `CreateClass`,
    `CreateInclude`, or any other `Create*` / `Update*` call may happen — until the
    user approves: **any clearly affirmative answer**, in whatever language and
@@ -1030,7 +1046,7 @@ Report inputs (taken from local state, with no re-fetching):
 - Review verdict + findings summary (from `review-result.json`)
 - Timing summary — the per-phase `ts` fields out of `state.json`, so the report can render a total-duration table
 - The user's conversation language (so the report localizes — Korean / English / Japanese / etc.)
-- The HTML copy's path, where `{PROG}-spec.html` exists next to `spec.md` — the report mentions it
+- The HTML copy's path, where `{PROG}-spec.html` exists next to `spec.md` — the report mentions it; likewise the screen preview's, where `{PROG}-screens.html` exists
 
 Output: `.sapkit/program/{PROG}/report.md`
 
@@ -1054,6 +1070,7 @@ Only where the user opted into step-by-step confirmation: confirm before writing
 - `.sapkit/program/{PROG}/spec.md` — Phase 3 output (requires human approval)
 - `.sapkit/program/{PROG}/approval.json` — approval record bound to spec hash + system ([schema](./schemas/approval.schema.json))
 - `.sapkit/program/{PROG}/{PROG}-spec.html` — optional HTML copy of `spec.md`, made only on request ([HTML copy of the design document](#html-copy-of-the-design-document-on-request)); never hashed, never a gate input
+- `.sapkit/program/{PROG}/{PROG}-screens.json` + `{PROG}-screens.html` — optional screen preview drawn from `spec.md`, made only on a yes to the screen-preview question or on request; kept current with `spec.md` by that procedure; never hashed, never a gate input
 - `.sapkit/program/{PROG}/state.json` — execution_mode + delivery_path + per-phase status/timing (schema below, drives resume support)
 - `.sapkit/program/{PROG}/verification.json` — check_syntax / activate / unit_test / atc step results ([schema](./schemas/verification.schema.json)) — the `mcp` delivery branch's record
 - `.sapkit/program/{PROG}/verification-offline.json` — the `abapgit` delivery branch's record, written **instead of** `verification.json` (never alongside it): offline_analyze / include_check / import_confirmed / readback / unit_test / atc ([schema](./schemas/verification-offline.schema.json))
