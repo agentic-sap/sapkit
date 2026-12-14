@@ -123,6 +123,117 @@ again. Either way, a restart is needed for it to take effect.
 does not do it, run `node "<plugin path>/scripts/doctor.mjs"` and file what it prints as an
 issue.
 
+## Structure
+
+```
+sap-agentic-harness/
+├── CLAUDE.md                       # Rules and safety rules Claude follows in this repo
+├── AGENTS.md                       # How each kind of work is run, and SAP risk levels (P0~P4)
+├── HANDOFF.md                      # Handoff note: what is done so far and what comes next
+├── README.md                       # This file
+├── README.ko.md                    # Korean README
+├── LICENSE                         # MIT license
+├── .gitattributes                  # Keeps line-ending conversion from corrupting the server file
+├── .gitignore                      # Keeps local-only files such as connection details out of git
+├── .claude/                        # Claude settings for developing this repo (not shipped to users)
+│   ├── hooks/                      # Automatic checks (block risky commands, session-start notes) and their tests
+│   └── settings.json               # Wires the automatic checks
+├── .codex/                         # Settings for developing this repo with Codex
+├── .claude-plugin/
+│   └── marketplace.json            # List Claude reads to install the plugin (generated)
+├── .agents/plugins/
+│   └── marketplace.json            # List Antigravity reads to install the plugin (generated)
+├── .github/workflows/
+│   └── offline-gates.yml           # Runs the automatic checks on GitHub on every push
+├── scripts/                        # Scripts that check the docs
+│   ├── check-wiki.mjs              # Finds broken links and unlinked pages in the wiki
+│   └── test-check-wiki.mjs         # Tests that the check above really catches problems
+│
+├── interactive/                    # ★ The sapkit plugin that ships to users
+│   ├── plugin-metadata.json        # Source file for version and component counts (install files are generated from it)
+│   ├── plugin.json                 # Install info for Antigravity (generated)
+│   ├── .claude-plugin/plugin.json  # Install info for Claude (generated)
+│   ├── .codex-plugin/plugin.json   # Install info for Codex (generated)
+│   ├── .mcp.json                   # How Claude starts the SAP connection server (generated)
+│   ├── DESIGN.md                   # Plugin design
+│   ├── README.md                   # Plugin user guide
+│   ├── THIRD_PARTY_NOTICES.md      # Outside projects referenced and their licenses
+│   ├── MIGRATION-MANIFEST.md       # Record of what was carried over from the earlier project (no longer updated)
+│   ├── core/                       # Core content shared by every AI tool
+│   │   ├── knowledge/              # SAP knowledge (ABAP, modules, industries, countries)
+│   │   ├── personas/               # Roles the AI takes on (FI/MM consultant, code reviewer, architect, ...)
+│   │   ├── procedures/             # Step-by-step procedures each feature follows
+│   │   ├── policies/               # Shared principles for approval, verification, and data protection
+│   │   ├── project-context.md      # Form for the customer project's details
+│   │   └── vocabulary.md           # Glossary
+│   ├── skills/                     # Features users call (create a program, confirm it was applied, ...)
+│   ├── agents/                     # Helper AIs that split the work (one implements, one reviews)
+│   ├── adapters/                   # Per-tool connection settings
+│   │   ├── claude/                 # Automatic checks and permission settings for Claude (checks are opt-in)
+│   │   ├── codex/                  # Codex settings and a script to turn the plugin on or off
+│   │   ├── antigravity/            # Antigravity guide
+│   │   └── compatibility.json      # What each tool supports
+│   ├── server/                     # Server that connects to SAP to read and write
+│   │   ├── server.bundle.cjs       # The server file that actually runs (sapkit-engine bundled into one file)
+│   │   ├── launch.cjs              # Starts the server
+│   │   ├── integrity.json, VERSION # Records used to confirm the server file was not altered
+│   │   ├── tool-catalog/           # List of what the server can do (generated)
+│   │   ├── sap-assets/             # Helper ABAP programs installed on the SAP development system at setup
+│   │   ├── runtime-deps/keyring/   # Component for storing passwords securely
+│   │   └── UPDATE-RUNBOOK.md       # Procedure for rebuilding the server file
+│   ├── checker/                    # Checks ABAP code without connecting to SAP
+│   │   ├── sapkit-checker.bundle.cjs  # The checker file that actually runs (sapkit-cli bundled into one file)
+│   │   ├── integrity.json, VERSION # Records used to confirm the checker file was not altered
+│   │   └── UPDATE-RUNBOOK.md       # Procedure for rebuilding the checker
+│   ├── tools/                      # Helper scripts: specs as Excel and HTML, screen drawings
+│   ├── assets/                     # Templates for handoff documents and the spec workbook
+│   ├── scripts/                    # Checks that the plugin is sound before release
+│   ├── provenance/                 # Records kept when content was carried over from the earlier project
+│   └── docs/research/              # Early research notes
+│
+├── sapkit-engine/                  # Source of the SAP connection server (users get only the bundled file)
+│   ├── src/
+│   │   ├── tools/                  # What the server can do (read, change, runtime analysis, ...)
+│   │   ├── adt/                    # Talks to the SAP development interface (ADT)
+│   │   ├── rfc/                    # Calls SAP functions (RFC)
+│   │   ├── auth/                   # Handles login
+│   │   ├── safety/                 # Blocks changes to production systems and reads of sensitive tables
+│   │   ├── profile/                # Reads connection details
+│   │   └── server/                 # Three ways of talking to AI tools
+│   ├── gates/                      # Checks that the server works correctly
+│   ├── harness/                    # Records and replays real SAP behavior; notes differences from the old server
+│   ├── evidence/                   # Results confirmed on a real SAP system
+│   ├── fixtures/                   # Sample data for tests
+│   ├── tools/bundle.mjs            # Bundles the source into one file
+│   ├── TOOL-LEDGER.md              # How far each feature has been verified (generated)
+│   └── ADDING-A-TOOL.md            # How to add a new feature
+│
+├── sapkit-cli/                     # Source of the code checker
+│   ├── src/                        # Syntax checks and code-analysis rules (no SAP connection code)
+│   ├── bin/sapkit.js               # Command-line entry point
+│   ├── fixtures/                   # Sample ABAP code and the old checker's recorded verdicts (cannot be recreated)
+│   ├── harness/                    # Compares old and current verdicts
+│   ├── gates/                      # Checks that current verdicts still match the old ones
+│   └── DIVERGENCES.md              # Where it judges differently from the old checker on purpose (append only)
+│
+└── docs/
+    ├── PRD.md, ARCHITECTURE.md     # Product requirements and overall architecture
+    ├── DESIGN.md                   # Early design (parts differ from today; for reference)
+    ├── BLUEPRINT.md                # Plan for replacing borrowed components with our own
+    ├── RUN-PLAN.md                 # Order of upcoming work
+    ├── superpowers/specs/          # Copy of the early design
+    └── reference/                  # Archive of past records
+        ├── DECISIONS.md            # Major decisions and why (append only)
+        ├── wiki/                   # Summaries by topic (start at INDEX.md)
+        ├── designs/                # Design documents
+        ├── audits/                 # Review and measurement records (mostly raw data)
+        ├── templates/              # Review templates
+        ├── handoff-archive/        # Past handoff documents
+        ├── run-archive/            # Past work plans
+        ├── engine-backlog.md       # Known server issues to fix
+        └── ADR.md, LEGACY-CATALOG.md, copy-baseline.md   # Other reference records
+```
+
 ## More
 
 - [Plugin guide](interactive/README.md) — structure and design
