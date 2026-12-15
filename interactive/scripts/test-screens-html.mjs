@@ -9,10 +9,12 @@
 // 오프라인 · **브라우저를 절대 띄우지 않는다**(`--open`을 넘기지 않는다).
 //
 // 고정하는 것:
-//   ⑴ 구조: 창 화면마다 .g-win 하나 · 팝업마다 .g-veil 하나 · 화면 목록 단추 = 화면 수 ·
-//      설명 칸 = 화면 수 · 첫 창만 보이고 나머지 · 팝업은 hidden
-//   ⑵ 설명 번호: `note`가 붙은 요소 수 = 화면 위 배지 수 = 왼쪽 설명 수 · 화면마다 1부터 ·
-//      배지와 설명이 같은 키(data-mk-host ↔ data-mk)로 짝지어진다
+//   ⑴ 구조: 창 화면마다 .g-win 하나 · 팝업마다 .g-veil 하나 · 화면 탭 = 화면 수(팝업 포함) ·
+//      설명 칸 = 화면 수 · 첫 창만 보이고 나머지 · 팝업은 hidden · 팝업은 over(없으면 앞선 창) 위 ·
+//      프로그램 하나면 시작 화면 없이 바로 프로그램 보기 · 머리글 h1 = 문서 제목 · 탭 번호 01부터
+//   ⑵ 설명 번호: `note`가 붙은 요소 수 = 화면 위 배지 수 = 기능 안내 설명 수 · 화면마다 1부터 ·
+//      배지와 설명이 같은 키(data-mk-host ↔ data-mk)로 짝지어진다 · about은 안내 상자 ·
+//      about 없는 팝업은 그 팝업을 여는 단추의 note를 빌린다
 //   ⑶ 선택화면: 범위(select-options)마다 「까지」 하나 · 다중 선택 단추 하나 · 실행(F8) 단추가
 //      next를 가리킨다 · 값 없는 필수 칸에 필수 표시 · 가로 라디오는 한 줄
 //   ⑷ ALV: 머리글 수 = 열 수(+ 줄 선택 칸) · 본문 줄 수 = rows · 합계 줄 · 아이콘 칸은 LED 기호 ·
@@ -20,18 +22,22 @@
 //   ⑸ 안전: 정의 속 문자열은 **모든 칸에서** 이스케이프(표지를 문자열 칸 전부에 넣어 잰다) · 스크립트는 하나이고
 //      CSP 해시와 일치 · 외부 참조 0 · source는 파일 이름만 · 창 · 팝업 틀에 클릭 표지 없음(있으면 틀 안의
 //      아무 클릭이나 그 동작이 된다 — 독립 리뷰가 잡은 결함)
-//      (src 속성 0 · href는 문서 안 기호 `#i-`만)
+//      (src 속성 0 · href는 문서 안 기호 `#i-` · 화면 주소 · `#home`만)
 //   ⑹ 음성: 모르는 키 · 모르는 항목 종류 · 종류에 없는 화면 키 · 없는 화면을 가리키는 참조 ·
 //      팝업을 창 자리에 · 중복 id · 칸 수 불일치 · 아이콘 칸의 모르는 값 · 첫 화면이 팝업 ·
 //      모르는 단추 아이콘 · 깨진 JSON → 경로를 담은 오류 · CLI exit 1 · stderr 한 줄 · 출력 없음 ·
 //      기존 출력은 바이트 그대로 · 사용법 오류 → exit 2
 //   ⑺ 결정성: 생성 시각만 가리면 두 번 돌린 결과가 같다
 //   ⑻ --lang: ko/en/ja 문구 · 모르는 값 → en · --draft 표시는 플래그일 때만
-//   ⑼ 묶음(group): 없으면 종전 평면 목록 그대로 · 있으면 묶음마다 가지 하나(머리 = 첫 화면) ·
-//      화면 단추 수 불변 · 이스케이프 · 떨어진 같은 묶음 거부
-//   ⑽ 구분 표지(tags): 없으면 표지 · 범례 없음 · 범례 = 선언 수 · 가지 머리 표지 · 다른 표지만 하위 반복 ·
+//   ⑼ 묶음(group): 묶음마다 프로그램 보기 하나(머리글 · 탭) · 프로그램이 둘 이상이면 시작 화면이
+//      프로그램 목록을 보인다 · group 없는 화면은 문서 제목의 프로그램 · 이스케이프 · 떨어진 같은 묶음 거부
+//   ⑽ 구분 표지(tags): 없으면 표지 · 범례 없음 · 범례 = 선언 수 · 머리글에 첫 화면의 표지 ·
 //      창·팝업 제목 표지(설명 칸엔 없음) · about 없으면 범례 없음 · 화면/칸/선택지/셀의 tag·hint ·
-//      셀 단위 edit · 설명 번호 불변 · 이스케이프 · 선언 안 된 표지 · 모르는 색 · 중복 · 셀의 모르는 키 거부
+//      셀 단위 edit · 설명 번호 불변 · 이스케이프 · 선언 안 된 표지 · 모르는 색 · 중복 · 셀의 모르는 키 거부 ·
+//      roster는 시작 화면의 구역 · 상태별 칩 · go 링크 · 머리글의 상태와 조건
+//   ⑾ 여러 문서 묶음(bundle): 주소에 문서 번호 · 방식(edition)마다 열 하나 · 같은 방식은 한 열에 문서 제목 ·
+//      질문 · 요약 줄 · 설명 번호 키가 문서 사이에 겹치지 않는다 · 상대 경로 · 묶음 형식 거부(경로 포함) ·
+//      시작 화면이 있는 페이지의 id "home" 화면은 번호 붙은 주소
 //
 // exit 0 전부 통과 / 1 실패
 import fs from 'node:fs';
@@ -143,25 +149,35 @@ const html = renderScreensHtml({ file: baseFile, lang: 'ko', now: NOW });
 console.log('⑴ 구조');
 check('창 화면마다 .g-win 하나(2)', count(html, /<div class="g-win"/g) === 2);
 check('팝업마다 .g-veil 하나(1)', count(html, /<div class="g-veil"/g) === 1);
-check('화면 목록 단추 = 화면 수(3)', count(html, /class="sp-scr[^"]*" data-go=/g) === 3);
+check('화면 탭 = 화면 수(3, 팝업 포함) · 번호 01부터', count(html, /<a class="sp-tab" href="#/g) === 3
+  && html.includes('<a class="sp-tab" href="#confirm" data-k="confirm" data-n="재집계 확인"><b>03</b>재집계 확인</a>'));
 check('설명 칸 = 화면 수(3)', count(html, /<div class="sp-desc"/g) === 3);
 check('첫 창만 보인다 · 둘째 창 hidden',
-  /<div class="g-win" data-id="sel">/.test(html) && /<div class="g-win" data-id="list" data-up="sel" hidden>/.test(html));
+  /<div class="g-win" data-id="sel" data-g="p0">/.test(html) && /<div class="g-win" data-id="list" data-g="p0" data-up="sel" hidden>/.test(html));
+check('프로그램 하나 · roster 없음 → 시작 화면 없이 프로그램 보기(머리글 1 · h1 = 문서 제목)',
+  !html.includes('id="sp-home"') && html.includes('<div class="sp-pv" id="sp-pv">') && count(html, /<div class="sp-head/g) === 1
+  && html.includes('<h1>시험 리포트</h1>') && !html.includes('class="sp-all"') && !html.includes('href="#home"'));
+check('기능 안내는 그림 오른쪽 · 단축키 안내 · 넓게 보기 단추', /<section class="sp-stage">[\s\S]*<\/section><aside class="sp-guide"/.test(html)
+  && html.includes('<kbd>F8</kbd>실행') && html.includes('id="spWide" aria-pressed="false"'));
 // 창 · 팝업 틀 자체가 클릭 표지를 들면 그 안의 아무 클릭이나 그 동작이 된다(closest가 틀을 찾는다).
 check('창 · 팝업 틀에는 클릭 표지(data-go/back/close/say)가 없다',
   [...html.matchAll(/<div class="g-(?:win|veil)"[^>]*>/g)].every((m) => !/\sdata-(?:go|back|close|say)\b/.test(m[0])));
-check('팝업은 hidden · over 기록', /<div class="g-veil" data-id="confirm" data-over="list" hidden>/.test(html));
+check('팝업은 hidden · over 기록', /<div class="g-veil" data-id="confirm" data-g="p0" data-over="list" hidden>/.test(html));
+const noOver = (() => { const d = JSON.parse(JSON.stringify(BASE)); delete d.screens[2].over; return renderScreensHtml({ file: writeDef('noover.json', d), lang: 'ko', now: NOW }); })();
+check('over 없는 팝업은 바로 앞의 창 위에 뜬다', noOver.includes('<div class="g-veil" data-id="confirm" data-g="p0" data-over="list" hidden>'));
 
 // ⑵ 설명 번호
 console.log('⑵ 설명 번호');
 const noteCount = JSON.stringify(BASE).match(/"note":/g).length;
 check(`배지 수 = note 수(${noteCount})`, count(html, /<i class="g-mk">/g) === noteCount, String(count(html, /<i class="g-mk">/g)));
-check(`왼쪽 설명 수 = note 수(${noteCount})`, count(html, /<li data-mk="/g) === noteCount);
+check(`기능 안내 설명 수 = note 수(${noteCount})`, count(html, /<li data-mk="/g) === noteCount);
 const page = html.slice(0, html.indexOf('<script>'));
 const hostKeys = [...page.matchAll(/data-mk-host="([^"]+)"/g)].map((m) => m[1]);
 const liKeys = [...page.matchAll(/<li data-mk="([^"]+)"/g)].map((m) => m[1]);
 check('배지 키 ↔ 설명 키가 같은 순서로 짝', JSON.stringify(hostKeys) === JSON.stringify(liKeys), `${hostKeys} | ${liKeys}`);
 check('화면마다 1부터 매긴다(선택 3 · 목록 2 · 팝업 1)', JSON.stringify(liKeys) === JSON.stringify(['0-1', '0-2', '0-3', '1-1', '1-2', '2-1']), String(liKeys));
+check('about은 안내 상자 · about 없는 팝업은 여는 단추의 note를 빌린다',
+  html.includes('<p class="sp-about">조건을 넣고 실행합니다.</p>') && /data-for="confirm"[^>]*>[^]*?<p class="sp-about">확인 팝업을 엽니다.<\/p>/.test(html));
 
 // ⑶ 선택화면
 console.log('⑶ 선택화면');
@@ -201,7 +217,8 @@ check('정의 속 <script>는 이스케이프되어 실행되지 않는다', !ht
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 const hash = scripts.length === 1 ? createHash('sha256').update(scripts[0][1], 'utf8').digest('base64') : '';
 check('스크립트 하나 · CSP 해시와 일치', scripts.length === 1 && html.includes(`script-src 'sha256-${hash}'`));
-check('외부 참조 0 — src 속성 없음 · href는 #i- 기호만', !/\ssrc=/.test(html) && [...html.matchAll(/href="([^"]*)"/g)].every((m) => m[1].startsWith('#i-')));
+check('외부 참조 0 — src 속성 없음 · href는 #i- 기호 · 화면 주소뿐', !/\ssrc=/.test(html)
+  && [...html.matchAll(/href="([^"]*)"/g)].every((m) => m[1].startsWith('#i-') || ['#sel', '#list', '#confirm'].includes(m[1])));
 
 // 문자열 칸 **전부**에 같은 표지를 넣는다 — 한 자리만 재면 다른 자리의 이스케이프가 빠져도 통과한다.
 const MARK = '<x-hostile a="1">\'&';
@@ -296,39 +313,44 @@ r = run([baseFile, path.join(TMP, 'ok', 'deep', 'out.html'), '--lang', 'ko', '--
 check('CLI: 성공 → WROTE <절대경로> · 없는 폴더는 만든다 · exit 0',
   r.code === 0 && r.out.trim() === `WROTE ${path.join(TMP, 'ok', 'deep', 'out.html')}` && fs.existsSync(path.join(TMP, 'ok', 'deep', 'out.html')), JSON.stringify(r));
 
-// ⑼ 묶음(group) — 프로그램별 가지
+// ⑼ 묶음(group) — 프로그램마다 보기 하나
 console.log('⑼ 묶음(group)');
-check('group이 없으면 가지를 그리지 않는다(종전 평면 목록)', !html.includes('class="sp-grp"') && !html.includes('class="sp-gh"'));
 const grouped = clone();
 grouped.screens[0].group = 'ZTEST01 시험 리포트';
 grouped.screens[1].group = 'ZTEST01 시험 리포트';
 grouped.screens[2].group = NASTY;
 const gHtml = renderScreensHtml({ file: writeDef('grouped.json', grouped), lang: 'ko', now: NOW });
-check('가지 = group 수(2) · 가지 머리 = 2', count(gHtml, /<div class="sp-grp">/g) === 2 && count(gHtml, /class="sp-gh"/g) === 2);
-check('화면 단추 수는 그대로(3) · 전부 들여쓴 하위 항목', count(gHtml, /class="sp-scr sub[^"]*" data-go=/g) === 3);
-check('가지 머리는 그 묶음의 첫 화면을 연다', gHtml.includes('class="sp-gh" data-go="sel" data-jump') && gHtml.includes('class="sp-gh" data-go="confirm" data-jump'));
-check('group 문자열도 이스케이프(목록 · 설명 칸)', !gHtml.includes(NASTY) && count(gHtml, new RegExp(esc(NASTY).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) >= 2);
-check('설명 칸에 묶음 이름', count(gHtml, /<p class="sp-gn">/g) === 3);
+check('머리글 = group 수(2) · 첫 머리글만 보인다', count(gHtml, /<div class="sp-head/g) === 2
+  && gHtml.includes('data-g="p0" data-d="0" data-t="ZTEST01 시험 리포트">') && /data-g="p1" data-d="0" data-t="[^"]*" hidden>/.test(gHtml));
+check('탭은 자기 묶음의 화면만(2 + 1) · 번호는 묶음마다 01부터',
+  count(gHtml, /<a class="sp-tab"/g) === 3 && count(gHtml, /<b>01<\/b>/g) === 2 && count(gHtml, /<b>02<\/b>/g) === 1);
+check('창 · 팝업에 자기 프로그램 표시(data-g)', gHtml.includes('data-id="list" data-g="p0"') && gHtml.includes('data-id="confirm" data-g="p1"'));
+check('프로그램이 둘 → 시작 화면 · 프로그램 목록(첫 화면으로 가는 링크 2) · 전체 프로그램 링크',
+  gHtml.includes('id="sp-home"') && gHtml.includes('<div class="sp-pv" id="sp-pv" hidden>')
+  && gHtml.includes('<a class="sp-pg st-use" href="#sel"><b>ZTEST01 시험 리포트</b>') && gHtml.includes('<a class="sp-pg st-use" href="#confirm">')
+  && gHtml.includes('<a class="sp-all" href="#home" hidden>전체 프로그램</a>') && gHtml.includes('<a class="sp-brand" href="#home">'));
+check('group 문자열도 이스케이프(h1 · 목록 · 제목 속성)', !gHtml.includes(NASTY) && gHtml.includes(`<h1>${esc(NASTY)}</h1>`));
 const mixed = clone();
 mixed.screens[1].group = 'G';
 mixed.screens[2].group = 'G';
 const mHtml = renderScreensHtml({ file: writeDef('mixed.json', mixed), lang: 'ko', now: NOW });
-check('group 없는 화면은 가지 밖 평면 항목', count(mHtml, /class="sp-scr cur" data-go="sel"/g) === 1 && count(mHtml, /<div class="sp-grp">/g) === 1);
+check('group 없는 화면은 문서 제목의 프로그램', mHtml.includes('<h1>시험 리포트</h1>') && mHtml.includes('<h1>G</h1>') && count(mHtml, /<div class="sp-head/g) === 2);
 
-// ⑽ 구분 표지(tags)
-console.log('⑽ 구분 표지(tags)');
+// ⑽ 구분 표지(tags) · 방식(edition) · 범위(roster)
+console.log('⑽ 구분 표지(tags) · edition · roster');
 check('tags가 없으면 표지 · 범례 없음', !html.includes('class="sp-tag') && !html.includes('class="sp-legend"'));
 const tagged = clone();
 tagged.tags = [{ text: '공통', color: 'gray', about: '두 방식 모두' }, { text: NASTY, color: 'blue' }];
 tagged.screens[0].group = 'G1'; tagged.screens[1].group = 'G1'; tagged.screens[2].group = 'G2';
 tagged.screens[0].tag = '공통'; tagged.screens[1].tag = NASTY; tagged.screens[2].tag = '공통';
 const tHtml = renderScreensHtml({ file: writeDef('tagged.json', tagged), lang: 'ko', now: NOW });
-check('범례 = 선언한 tags 수(2) · 설명 문구', count(tHtml, /<div class="sp-legend">/g) === 1 && tHtml.includes('<small>두 방식 모두</small>'));
-check('가지 머리마다 첫 화면의 표지(공통 2)', count(tHtml, /<span class="gt">[^<]*<\/span><span class="sp-tag c-gray"/g) === 2);
-check('가지와 다른 표지만 하위 항목에 반복(1)', count(tHtml, /class="sp-scr sub[^"]*"[^>]*>(?:(?!<\/button>).)*sp-tag c-blue/g) === 1);
+check('범례 = 선언한 tags 수(2) · 설명 문구 · 기능 안내 안', count(tHtml, /<div class="sp-legend" data-d="0" hidden>/g) === 1
+  && tHtml.includes('<small>두 방식 모두</small>') && /<aside class="sp-guide"[^]*<div class="sp-legend"/.test(tHtml));
+check('머리글마다 첫 화면의 표지(공통 2)', count(tHtml, /<div class="sp-meta"><span class="sp-tag c-gray"[^>]*>공통<\/span><\/div>/g) === 2);
+const descs = [...tHtml.matchAll(/<div class="sp-desc[^>]*>[^]*?<\/div>/g)].map((m) => m[0]);
 check('표지는 SAP 창 · 팝업 제목에(3) · 설명 칸에는 없음',
   count(tHtml, /<div class="g-ttl">[^<]*<span class="sp-tag/g) === 2 && count(tHtml, /<div class="g-pt"><span>[^<]*<span class="sp-tag/g) === 1
-  && !/<p class="sp-gn"><span class="sp-tag/.test(tHtml));
+  && descs.length === 3 && descs.every((d) => !d.includes('sp-tag')));
 const noAbout = clone();
 noAbout.tags = [{ text: '공통', color: 'gray' }];
 noAbout.screens[0].tag = '공통';
@@ -350,8 +372,8 @@ check('셀 객체 edit:true는 그 셀만 편집 칸', count(mk, /<td class="g-c
 const ed = clone();
 ed.edition = { text: NASTY, color: 'green' };
 const edHtml = renderScreensHtml({ file: writeDef('edition.json', ed), lang: 'ko', now: NOW });
-check('edition: 상단 막대에 큰 표지 + 같은 색 줄 · 이스케이프', edHtml.includes('<header class="sp-bar ed-green">')
-  && edHtml.includes(`<span class="sp-ed c-green">${esc(NASTY)}</span>`) && !html.includes('class="sp-ed'));
+check('edition: 머리글에 방식 표지 · 같은 색 · 이스케이프', edHtml.includes('<div class="sp-head ed-green"')
+  && edHtml.includes(`<div class="sp-meta"><span class="sp-ed">${esc(NASTY)}</span></div>`) && !html.includes('class="sp-ed'));
 const ro = clone();
 ro.edition = { text: 'A', color: 'green' };
 ro.roster = [
@@ -360,11 +382,17 @@ ro.roster = [
   { label: '안 씀', items: [{ text: '옛 화면', sub: '대신 B', state: 'off' }] },
 ];
 const roHtml = renderScreensHtml({ file: writeDef('roster.json', ro), lang: 'ko', now: NOW });
-check('roster: 상단 줄 · 구역 이름 · 상태별 칩 · 이스케이프', roHtml.includes('<nav class="sp-roster ed-green"')
-  && roHtml.includes('<span class="sp-rl">안 씀</span>') && roHtml.includes(`<span class="sp-ri st-ext"><b>${esc(NASTY)}</b><small>처음</small></span>`)
-  && roHtml.includes('class="sp-ri st-opt"') && roHtml.includes('<span class="sp-ri st-off"><b>옛 화면</b><small>대신 B</small></span>')
-  && !html.includes('sp-roster"') && !html.includes('<nav class="sp-roster'));
-check('roster: go 가 있으면 그 화면으로 가는 버튼', new RegExp(`<button type="button" class="sp-ri st-use" data-go="${ro.screens[1].id}" data-jump data-hl="[^"]+"><b>첫 화면</b>`).test(roHtml));
+check('roster → 시작 화면(방식 열 하나) · 구역 이름 · 상태별 칩 · 이스케이프', roHtml.includes('id="sp-home"')
+  && roHtml.includes('<div class="sp-boards one" style="--n:1"><section class="sp-board ed-green"><div class="sp-hero"><h2>A</h2></div>')
+  && roHtml.includes('<div class="sp-lab">안 씀</div>') && roHtml.includes(`<span class="sp-it"><span class="sp-pg st-ext"><b>${esc(NASTY)}</b></span><small>처음</small></span>`)
+  && roHtml.includes('<span class="sp-pg st-opt"><b>가끔</b></span>') && roHtml.includes('<span class="sp-it"><span class="sp-pg st-off"><b>옛 화면</b></span><small>대신 B</small></span>')
+  && !html.includes('<section class="sp-board'));
+check('roster: go 가 있으면 그 화면으로 가는 링크', roHtml.includes(`<a class="sp-pg st-use" href="#${ro.screens[1].id}"><b>첫 화면</b><i aria-hidden="true">›</i></a>`));
+check('머리글: 그 프로그램을 여는 roster 항목의 상태와 조건', roHtml.includes('<span class="sp-st st-use">기본 사용</span><span class="sp-cond">매달</span>'));
+const opt = clone();
+opt.roster = [{ label: '가끔', items: [{ text: '목록', sub: '필요할 때만 ' + NASTY, state: 'opt', go: 'sel' }] }];
+const optHtml = renderScreensHtml({ file: writeDef('opt.json', opt), lang: 'ko', now: NOW });
+check('조건부(opt)는 머리글에 「조건부」와 조건 · 이스케이프', optHtml.includes(`<span class="sp-st st-opt">조건부</span><span class="sp-cond">필요할 때만 ${esc(NASTY)}</span>`));
 check('표지·안내는 설명 번호를 늘리지 않는다', count(mk, /data-mk-host=/g) === count(html, /data-mk-host=/g));
 check('표지 문자열도 이스케이프', !tHtml.includes(NASTY));
 
@@ -379,12 +407,75 @@ check('라디오 muted는 해당 선택지만 흐리게 표시하고 안내를 �
 check('pinLast는 격자에만 적용하고 열 순서와 합계를 그대로 둔다', count(layoutHtml, /class="g-gsc pin-last"/g) === 1
   && layoutHtml.split('<table>')[1].split('</table>')[0] === html.split('<table>')[1].split('</table>')[0]
   && !html.includes('class="g-gsc pin-last"'));
-check('newLine은 해당 구역부터 다음 줄로 묶는다', count(layoutHtml, /class="sp-rline"/g) === 2
-  && layoutHtml.includes('<div class="sp-rline"><div class="sp-rs"><span class="sp-rl">밖에서</span>') && !roHtml.includes('class="sp-rline"'));
+check('newLine은 받아들이되 시작 화면은 구역마다 한 줄(3)', count(layoutHtml, /<div class="sp-line">/g) === 3);
 check('edition이 있으면 탭에서 유형과 문서 제목을 구분하고 이스케이프한다',
   layoutHtml.includes('<title>' + esc(NASTY) + ' · 시험 리포트 · ZTEST01</title>') && html.includes('<title>ZTEST01 — 화면 미리보기</title>'));
-check('현재 칩 표시와 선택된 조건부 칩의 점선을 유지한다', layoutHtml.includes('.sp-ri.on::before{content:"▶"')
-  && layoutHtml.includes('.sp-ri.st-opt.on{border-color:'));
+
+// ⑾ 여러 문서 묶음(bundle)
+console.log('⑾ 여러 문서 묶음(bundle)');
+const BUNDLE_DIR = path.join(TMP, 'bundle');
+fs.mkdirSync(path.join(BUNDLE_DIR, 'docs'), { recursive: true });
+const writeIn = (name, doc) => { const p = path.join(BUNDLE_DIR, name); fs.writeFileSync(p, typeof doc === 'string' ? doc : JSON.stringify(doc)); return p; };
+const docA = clone(); docA.edition = { text: 'A 방식', color: 'green' }; docA.title = '문서 A';
+docA.roster = [{ label: '쓰는 화면', items: [{ text: '목록', state: 'use', go: 'list' }] }];
+const docB = clone(); docB.edition = { text: 'B 방식', color: 'blue' }; docB.title = '문서 B';
+writeIn('docs/a.json', docA);
+writeIn('docs/b.json', docB);
+const bundleFile = writeIn('manual.json', { title: '묶음 ' + NASTY, question: '어느 방식인가요?', summary: { 'A 방식': '요약 ' + NASTY }, documents: ['docs/a.json', 'docs/b.json'] });
+const bHtml = renderScreensHtml({ file: bundleFile, lang: 'ko', now: NOW });
+check('주소에 문서 번호 — 같은 id가 두 문서에서 갈린다', bHtml.includes('<div class="g-win" data-id="1-sel" data-g="p0">')
+  && bHtml.includes('<div class="g-win" data-id="2-list" data-g="p1" data-up="2-sel" hidden>')
+  && bHtml.includes('<div class="g-veil" data-id="2-confirm" data-g="p1" data-over="2-list" hidden>'));
+check('   └ 이동 단추 · 탭 · roster 링크도 같은 문서 안으로', /data-key="F8" data-go="2-list"/.test(bHtml) && bHtml.includes('data-go="1-confirm"')
+  && bHtml.includes('<a class="sp-tab" href="#2-confirm" data-k="2-confirm"') && bHtml.includes('<a class="sp-pg st-use" href="#1-list">'));
+check('방식마다 열(2) · 질문 · 요약 줄 · 이스케이프', bHtml.includes('<div class="sp-boards" style="--n:2">')
+  && bHtml.includes('<section class="sp-board ed-green"><div class="sp-hero"><h2>A 방식</h2><p>요약 ' + esc(NASTY) + '</p></div>')
+  && bHtml.includes('<section class="sp-board ed-blue"><div class="sp-hero"><h2>B 방식</h2></div>')
+  && bHtml.includes('<h1>어느 방식인가요?</h1>') && !bHtml.includes(NASTY));
+check('roster 없는 문서는 프로그램 목록으로', bHtml.includes('<a class="sp-pg st-use" href="#2-sel"><b>문서 B</b>'));
+const bKeys = [...bHtml.slice(0, bHtml.indexOf('<script>')).matchAll(/data-mk-host="([^"]+)"/g)].map((m) => m[1]);
+check('설명 번호 키가 문서 사이에 겹치지 않는다', bKeys.length === 2 * hostKeys.length && new Set(bKeys).size === bKeys.length);
+check('페이지 제목 = 묶음 제목 · 머리글에 방식(탭 제목용)', bHtml.includes(`<title>묶음 ${esc(NASTY)}</title>`) && bHtml.includes('data-t="문서 B" data-ed="B 방식" hidden>'));
+check('원본 표시는 파일 이름만', bHtml.includes('원본: manual.json · a.json · b.json') && !bHtml.includes(BUNDLE_DIR));
+const same = writeIn('same.json', { title: '같은 방식', documents: ['docs/a.json', 'docs/a.json'] });
+const sHtml = renderScreensHtml({ file: same, lang: 'ko', now: NOW });
+check('같은 방식의 문서는 한 열에 문서 제목으로 나뉜다', sHtml.includes('<div class="sp-boards one" style="--n:1">') && count(sHtml, /<h3>문서 A<\/h3>/g) === 2
+  && sHtml.includes('<h1>같은 방식</h1>'));
+const plainA = clone(); plainA.title = '평문 A';
+writeIn('docs/plain.json', plainA);
+const homeId = clone();
+homeId.screens[0].id = 'home';
+homeId.screens[1].back = 'home';
+homeId.roster = [{ label: 'A', items: [{ text: '첫 화면', state: 'use', go: 'home' }] }];
+const hHtml = renderScreensHtml({ file: writeDef('homeid.json', homeId), lang: 'ko', now: NOW });
+check('시작 화면이 있는 페이지에 id "home" 화면 → 주소에 문서 번호(#home과 겹치지 않게)',
+  hHtml.includes('<div class="g-win" data-id="1-home" data-g="p0">') && hHtml.includes('data-up="1-home"') && hHtml.includes('href="#1-home"'));
+check('   └ 시작 화면이 없으면 id 그대로', (() => { const d = clone(); d.screens[0].id = 'home'; d.screens[1].back = 'home';
+  return renderScreensHtml({ file: writeDef('homeid2.json', d), lang: 'ko', now: NOW }).includes('<div class="g-win" data-id="home" data-g="p0">'); })());
+check('edition 없는 묶음 → 열 하나 · 머리 띠 없음', (() => {
+  const p = renderScreensHtml({ file: writeIn('plain-bundle.json', { title: 'P', documents: ['docs/plain.json', 'docs/plain.json'] }), lang: 'ko', now: NOW });
+  return p.includes('<section class="sp-board">') && !p.includes('<div class="sp-hero"');
+})());
+const bundleNeg = [
+  ['묶음의 모르는 키', { title: 'x', documents: ['docs/a.json'], titel: 1 }, /\(bundle\): unknown key "titel"/],
+  ['묶음 제목 없음', { documents: ['docs/a.json'] }, /\(bundle\): "title"/],
+  ['문서 목록 비었음', { title: 'x', documents: [] }, /"documents" must list at least one file path/],
+  ['한 문서에만 edition', { title: 'x', documents: ['docs/a.json', 'docs/plain.json'] }, /documents\[1\]: "edition" must be given in every document of a bundle or in none/],
+  ['요약의 방식이 어느 문서에도 없음', { title: 'x', summary: { 'Z 방식': 'z' }, documents: ['docs/a.json'] }, /\(bundle\)\.summary: "Z 방식" is not the edition of any document/],
+  ['요약 형식', { title: 'x', summary: ['a'], documents: ['docs/a.json'] }, /"summary" must map an edition text/],
+  ['문서 안의 오류는 문서 경로와 함께', { title: 'x', documents: ['docs/a.json', 'docs/bad.json'] }, /documents\[1\] \(docs\/bad\.json\): screens\[0\]\.next: names a screen that is not defined/],
+  ['없는 문서 파일', { title: 'x', documents: ['docs/none.json'] }, /cannot read .*none\.json/],
+];
+writeIn('docs/bad.json', (() => { const d = clone(); d.screens[0].next = 'nope'; return d; })());
+for (const [label, doc, re] of bundleNeg) {
+  let msg = '';
+  try { renderScreensHtml({ file: writeIn('neg.json', doc), lang: 'ko', now: NOW }); } catch (error) { msg = error.message; }
+  check(`거부: ${label}`, re.test(msg), msg || '(거부하지 않음)');
+}
+r = run([bundleFile, path.join(TMP, 'bundle-out.html'), '--lang', 'ko']);
+check('CLI: 묶음 입력 → WROTE · exit 0', r.code === 0 && r.out.trim() === `WROTE ${path.join(TMP, 'bundle-out.html')}`, JSON.stringify(r));
+r = run([writeIn('neg.json', { title: 'x', documents: ['docs/bad.json'] }), path.join(TMP, 'never2.html')]);
+check('CLI: 잘못된 묶음 → exit 1 · 출력 없음', r.code === 1 && r.err.includes('documents[0]') && !fs.existsSync(path.join(TMP, 'never2.html')));
 
 // ⑺ 결정성
 console.log('⑺ 결정성');
@@ -400,6 +491,9 @@ check('ko: 「화면 미리보기」 · 「까지」 · 메뉴 「프로그램(P
 check('en: 「Screen preview」 · 「to」 · 메뉴 「Program」', en.includes('Screen preview') && en.includes('>to<') && en.includes('<span>Program</span>') && en.includes('lang="en"'));
 check('ja: 「画面プレビュー」 · 메뉴 「プログラム(P)」', ja.includes('画面プレビュー') && ja.includes('プログラム(P)') && ja.includes('lang="ja"'));
 check('모르는 값 → en', xx.includes('lang="en"') && xx.includes('Screen preview'));
+check('기능 안내 · 넓게 보기 · 키 안내도 언어를 따른다', html.includes('기능 안내') && html.includes('화면 넓게 보기')
+  && en.includes('On this screen') && en.includes('Wider screen') && en.includes('<kbd>F3</kbd>Back')
+  && ja.includes('機能案内') && ja.includes('画面を広く'));
 const draft = renderScreensHtml({ file: baseFile, lang: 'ko', draft: true, now: NOW });
 check('--draft 표시는 플래그일 때만', draft.includes('class="sp-draft"') && !html.includes('class="sp-draft"'));
 

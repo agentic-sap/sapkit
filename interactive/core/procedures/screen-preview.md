@@ -1,6 +1,6 @@
 ---
 name: screen-preview
-description: Draw a program's screens from its design document as one offline HTML page that looks like SAP GUI (Blue Crystal, default blue) — the selection screen with SAP's fixed columns, the ALV result list, custom screens, and pop-ups — with the screen list and numbered explanations on the left. create-program offers it once, right after the design document is written; it also turns an existing design document into a screen preview on request. Behind "화면 미리보기", "설계서 화면을 SAP 화면처럼", "화면 HTML로", "UI로 보여줘", "screen mockup", "show me the screens". Draws only what the design document says; values are invented examples, never SAP rows.
+description: Draw a program's screens from its design document as one offline HTML page that looks like SAP GUI (Blue Crystal, default blue) — the selection screen with SAP's fixed columns, the ALV result list, custom screens, and pop-ups — each program's screens as numbered tabs, with the numbered explanations beside the window. create-program offers it once, right after the design document is written; it also turns an existing design document into a screen preview on request. Behind "화면 미리보기", "설계서 화면을 SAP 화면처럼", "화면 HTML로", "UI로 보여줘", "screen mockup", "show me the screens". Draws only what the design document says; values are invented examples, never SAP rows.
 ---
 
 # Screen Preview — 화면 미리보기
@@ -96,15 +96,16 @@ document gives them. Put a `note` on each element the document says something
 about (required, default, what it does, when it is hidden) — one short sentence
 taken from the document, not a new fact; notes become the numbered
 explanations. When one preview carries several programs, give each screen a
-`group` (the program code and name) so the screen list reads as a tree — one
-branch per program, its selection screen and the screens under it. When the
+`group` (the program code and name): each program then gets its own view —
+its screens as numbered tabs — and the page opens on a start page that lists
+the programs. When the
 screens serve different variants of one process (for example a path used only
 with the standard SAP posting), declare top-level `tags` (`text`, `color` =
 gray | blue | green | orange | purple, `about?` = one line for the legend) and
 give each screen its `tag`. When a shared screen differs only in a part, put the
 `tag` / `hint` on that field, radio option or cell rather than in `about` —
 the reader must see it on the screen, not in the side text. `hint` is not a
-`note`: it gets no number and stays visible when the numbers are switched off. Keep sample rows few — enough to show each status or case the
+`note`: it gets no number and stays on the screen, next to what it describes. Keep sample rows few — enough to show each status or case the
 document names, usually three to eight; a count the document gives ("24 lines
 checked") goes in the status-bar message, not into 24 rows.
 
@@ -115,27 +116,30 @@ offending element):
 { program, title, tcode?, system?, source?, edition?, roster?, tags?, screens: [screen, ...] }   first screen must not be a popup
          system = a neutral label such as "DEV" — never a host name or a customer's system id
          (the page is meant to be mailed) · source = the design document's file name
-         edition = { text, color } when one page per variant is made (e.g. one per way of
-         working). The variant and document title appear in the top bar and browser tab.
-         The tab also shows the program name.
-         roster = [{ label, newLine?, items: [{ text, sub?, state, go? }] }] — a strip under the top bar
-         that says at a glance what this variant uses: state use | opt (only when it applies)
+         edition = { text, color } when the screens document one variant of a process (e.g.
+         one per way of working). It is shown above each program's title and in the browser
+         tab; in a bundle (below) each edition becomes a column of the start page.
+         roster = [{ label, items: [{ text, sub?, state, go? }] }] — the start page's list of what
+         this variant uses, one row per section: state use | opt (only when it applies)
          | off (not used here, struck through) | ext (done outside these screens, e.g. a
-         standard transaction). go = screen id to open. A triangle marks the active program.
-         Set newLine: true on a section to start a new row of sections in the strip.
+         standard transaction). go = screen id to open; the program it opens shows the
+         item's state (use / opt) and sub in its heading. (newLine? is accepted, no effect.)
 
 screen   id, kind, name                       kind: selection | list | screen | popup
          group?                               the program the screen belongs to; screens of one
-                                              group sit next to each other and the screen list
-                                              draws them as one branch (only the current branch open)
+                                              group sit next to each other and form one program
+                                              view (heading + numbered tabs); no group = the title
          tag?                                 one of the top-level tags: a coloured chip beside the
-                                              window / pop-up title and in the screen list
+                                              window / pop-up title (the first screen's tag also
+                                              marks the program's heading)
          hint?                                one short line drawn inside the window under the
                                               toolbar (no number) — a condition the reader must see
-         title?, about?                       about = 1–2 sentences for the left panel
+         title?, about?                       about = 1–2 sentences for the guide beside the window
+                                              (a pop-up without one shows the note of the button
+                                              that opens it)
          selection: next? (what F8/Execute opens), back?, menu?, toolbar?, blocks?, message?
          list / screen: back?, menu?, toolbar?, header? [lines], blocks?, grid?, message?
-         popup: over? (window behind it), icon? (question|info|warning|error), text? [lines],
+         popup: over? (window behind it; default: the window before it), icon? (question|info|warning|error), text? [lines],
                 blocks?, grid?, buttons?
 block    { title?, frame? (default true), items: [item, ...] }
 item     param  { label, value?, len?, required?, display?, tag?, hint?, note? }
@@ -169,12 +173,30 @@ icon     execute enter save back cancel print find detail filter sum export crea
 `len` is the visible length in characters (1–132). A selection screen gets the
 Execute (F8) button by itself; `next` says where it leads.
 
+**Several documents in one page.** When the user wants one page for several
+screen definitions — usually one per variant, each with its own `edition` —
+write a bundle next to them and render the bundle instead:
+
+```text
+{ title, question?, summary?: { <edition text>: one line }, documents: [path, ...] }
+         paths are relative to the bundle file, in the order the reader should see them
+         · question = what tells the reader which column is theirs, in the user's words
+         · editions are given in every document or in none
+```
+
+The start page sets each edition side by side; a screen's address carries its
+document number, so ids only need to be unique inside one document. Which
+question splits the variants and which documents go together comes from the
+user, never from reading the labels.
+
 ## Step 4 — Render and open
 
 ```text
 node PLUGIN_ROOT/tools/spec/screens-to-html.mjs .sapkit/program/{PROG}/{PROG}-screens.json \
      .sapkit/program/{PROG}/{PROG}-screens.html --lang <conversation language> [--draft] --open
 ```
+
+A bundle renders the same way, with its path in place of the JSON's.
 
 - **Draft or final** — the same test as the design document's HTML copy: if
   `approval.json` exists and its `spec_sha256` matches the current `spec.md`,
