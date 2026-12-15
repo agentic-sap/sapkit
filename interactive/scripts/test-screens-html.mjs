@@ -27,6 +27,11 @@
 //      기존 출력은 바이트 그대로 · 사용법 오류 → exit 2
 //   ⑺ 결정성: 생성 시각만 가리면 두 번 돌린 결과가 같다
 //   ⑻ --lang: ko/en/ja 문구 · 모르는 값 → en · --draft 표시는 플래그일 때만
+//   ⑼ 묶음(group): 없으면 종전 평면 목록 그대로 · 있으면 묶음마다 가지 하나(머리 = 첫 화면) ·
+//      화면 단추 수 불변 · 이스케이프 · 떨어진 같은 묶음 거부
+//   ⑽ 구분 표지(tags): 없으면 표지 · 범례 없음 · 범례 = 선언 수 · 가지 머리 표지 · 다른 표지만 하위 반복 ·
+//      창·팝업 제목 표지(설명 칸엔 없음) · about 없으면 범례 없음 · 화면/칸/선택지/셀의 tag·hint ·
+//      셀 단위 edit · 설명 번호 불변 · 이스케이프 · 선언 안 된 표지 · 모르는 색 · 중복 · 셀의 모르는 키 거부
 //
 // exit 0 전부 통과 / 1 실패
 import fs from 'node:fs';
@@ -247,6 +252,20 @@ const negatives = [
   ['len 범위 밖', (d) => { d.screens[0].blocks[0].items[0].len = 0; }, /"len" must be a whole number/],
   ['single 범위의 high(갈 칸이 없다)', (d) => { d.screens[0].blocks[0].items[2].high = '9999'; }, /"high" has no field to go in when "single" is true/],
   ['객체 줄이 같은 열을 이름과 제목으로 두 번', (d) => { d.screens[1].grid.rows[1]['전표번호'] = 'x'; }, /"전표번호" names a column this row already gave a value for/],
+  ['group이 문자열이 아님', (d) => { d.screens[0].group = 3; }, /screens\[0\]: "group" must be a string/],
+  ['같은 group이 떨어져 있음', (d) => { d.screens[0].group = 'A'; d.screens[1].group = 'B'; d.screens[2].group = 'A'; }, /screens\[2\]: screens of group "A" must be next to each other \(also screens\[0\]\)/],
+  ['선언 안 된 tag', (d) => { d.tags = [{ text: '공통', color: 'gray' }]; d.screens[0].tag = '없음'; }, /screens\[0\]: "tag" "없음" is not declared in "tags"/],
+  ['tags 색 아님', (d) => { d.tags = [{ text: '공통', color: 'pink' }]; }, /tags\[0\]: "color" must be one of/],
+  ['칸의 선언 안 된 tag', (d) => { d.tags = [{ text: 'A', color: 'gray' }]; d.screens[0].blocks[0].items[0].tag = 'B'; }, /items\[0\]: "tag" "B" is not declared/],
+  ['셀 객체의 모르는 키', (d) => { d.screens[1].grid.rows[0][2] = { value: 'x', color: 'red' }; }, /rows\[0\]\[2\]: unknown key "color"/],
+  ['radio muted 형식', (d) => { d.screens[0].blocks[1].items[0].options[1].muted = 1; }, /options\[1\]: "muted" must be true or false/],
+  ['grid pinLast 형식', (d) => { d.screens[1].grid.pinLast = 'yes'; }, /grid: "pinLast" must be true or false/],
+  ['roster newLine 형식', (d) => { d.roster = [{ label: 'A', items: [], newLine: 'yes' }]; }, /roster\[0\]: "newLine" must be true or false/],
+  ['roster 상태 아님', (d) => { d.roster = [{ label: 'A', items: [{ text: 'x', state: 'maybe' }] }]; }, /roster\[0\]\.items\[0\]: "state" must be one of/],
+  ['roster go 없는 화면', (d) => { d.roster = [{ label: 'A', items: [{ text: 'x', state: 'use', go: 'nope' }] }]; }, /roster\[0\]\.items\[0\]\.go: names a screen that is not defined/],
+  ['roster 빈 구역', (d) => { d.roster = [{ label: 'A', items: [] }]; }, /roster\[0\]: "items" must list at least one item/],
+  ['edition 색 아님', (d) => { d.edition = { text: 'A', color: 'pink' }; }, /\(top\)\.edition: "color" must be one of/],
+  ['tags 중복', (d) => { d.tags = [{ text: 'A', color: 'gray' }, { text: 'A', color: 'blue' }]; }, /tags\[1\]: duplicate tag "A"/],
   ['분할 격자 안의 칸 수 불일치', (d) => { d.screens[1].grid = [d.screens[1].grid, { columns: [{ label: 'a' }], rows: [['x', 'y']] }]; }, /grid\[1\]\.rows\[0\]: has 2 cells but the grid has 1 columns/],
 ];
 for (const [label, mutate, re] of negatives) {
@@ -276,6 +295,96 @@ check('CLI: 사용법 오류 → exit 2', r.code === 2 && r.err.includes('usage:
 r = run([baseFile, path.join(TMP, 'ok', 'deep', 'out.html'), '--lang', 'ko', '--draft']);
 check('CLI: 성공 → WROTE <절대경로> · 없는 폴더는 만든다 · exit 0',
   r.code === 0 && r.out.trim() === `WROTE ${path.join(TMP, 'ok', 'deep', 'out.html')}` && fs.existsSync(path.join(TMP, 'ok', 'deep', 'out.html')), JSON.stringify(r));
+
+// ⑼ 묶음(group) — 프로그램별 가지
+console.log('⑼ 묶음(group)');
+check('group이 없으면 가지를 그리지 않는다(종전 평면 목록)', !html.includes('class="sp-grp"') && !html.includes('class="sp-gh"'));
+const grouped = clone();
+grouped.screens[0].group = 'ZTEST01 시험 리포트';
+grouped.screens[1].group = 'ZTEST01 시험 리포트';
+grouped.screens[2].group = NASTY;
+const gHtml = renderScreensHtml({ file: writeDef('grouped.json', grouped), lang: 'ko', now: NOW });
+check('가지 = group 수(2) · 가지 머리 = 2', count(gHtml, /<div class="sp-grp">/g) === 2 && count(gHtml, /class="sp-gh"/g) === 2);
+check('화면 단추 수는 그대로(3) · 전부 들여쓴 하위 항목', count(gHtml, /class="sp-scr sub[^"]*" data-go=/g) === 3);
+check('가지 머리는 그 묶음의 첫 화면을 연다', gHtml.includes('class="sp-gh" data-go="sel" data-jump') && gHtml.includes('class="sp-gh" data-go="confirm" data-jump'));
+check('group 문자열도 이스케이프(목록 · 설명 칸)', !gHtml.includes(NASTY) && count(gHtml, new RegExp(esc(NASTY).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) >= 2);
+check('설명 칸에 묶음 이름', count(gHtml, /<p class="sp-gn">/g) === 3);
+const mixed = clone();
+mixed.screens[1].group = 'G';
+mixed.screens[2].group = 'G';
+const mHtml = renderScreensHtml({ file: writeDef('mixed.json', mixed), lang: 'ko', now: NOW });
+check('group 없는 화면은 가지 밖 평면 항목', count(mHtml, /class="sp-scr cur" data-go="sel"/g) === 1 && count(mHtml, /<div class="sp-grp">/g) === 1);
+
+// ⑽ 구분 표지(tags)
+console.log('⑽ 구분 표지(tags)');
+check('tags가 없으면 표지 · 범례 없음', !html.includes('class="sp-tag') && !html.includes('class="sp-legend"'));
+const tagged = clone();
+tagged.tags = [{ text: '공통', color: 'gray', about: '두 방식 모두' }, { text: NASTY, color: 'blue' }];
+tagged.screens[0].group = 'G1'; tagged.screens[1].group = 'G1'; tagged.screens[2].group = 'G2';
+tagged.screens[0].tag = '공통'; tagged.screens[1].tag = NASTY; tagged.screens[2].tag = '공통';
+const tHtml = renderScreensHtml({ file: writeDef('tagged.json', tagged), lang: 'ko', now: NOW });
+check('범례 = 선언한 tags 수(2) · 설명 문구', count(tHtml, /<div class="sp-legend">/g) === 1 && tHtml.includes('<small>두 방식 모두</small>'));
+check('가지 머리마다 첫 화면의 표지(공통 2)', count(tHtml, /<span class="gt">[^<]*<\/span><span class="sp-tag c-gray"/g) === 2);
+check('가지와 다른 표지만 하위 항목에 반복(1)', count(tHtml, /class="sp-scr sub[^"]*"[^>]*>(?:(?!<\/button>).)*sp-tag c-blue/g) === 1);
+check('표지는 SAP 창 · 팝업 제목에(3) · 설명 칸에는 없음',
+  count(tHtml, /<div class="g-ttl">[^<]*<span class="sp-tag/g) === 2 && count(tHtml, /<div class="g-pt"><span>[^<]*<span class="sp-tag/g) === 1
+  && !/<p class="sp-gn"><span class="sp-tag/.test(tHtml));
+const noAbout = clone();
+noAbout.tags = [{ text: '공통', color: 'gray' }];
+noAbout.screens[0].tag = '공통';
+check('about 없는 tags는 범례를 만들지 않는다', !renderScreensHtml({ file: writeDef('noabout.json', noAbout), lang: 'ko', now: NOW }).includes('class="sp-legend"'));
+const marked = clone();
+marked.tags = [{ text: '전용', color: 'blue' }];
+marked.screens[0].hint = '화면 안내 ' + NASTY;
+marked.screens[0].blocks[0].items[0].hint = '칸 안내';
+marked.screens[0].blocks[1].items[0].options[1].tag = '전용';
+marked.screens[0].blocks[1].items[0].options[1].hint = '선택지 안내';
+marked.screens[1].grid.rows[0][2] = { value: '1800000010', tag: '전용', hint: '칸 표지' };
+marked.screens[1].grid.rows[0][3] = { value: '1,000', edit: true };
+const mk = renderScreensHtml({ file: writeDef('marked.json', marked), lang: 'ko', now: NOW });
+check('화면 hint = 창 안 안내줄(번호 없음) · 이스케이프', count(mk, /<div class="g-hint">/g) === 1 && mk.includes(`화면 안내 ${esc(NASTY)}`));
+check('칸 hint는 입력칸 옆 표지 자리에', /<span class="g-ann" style="left:\d+px"><span class="sp-hint">칸 안내<\/span><\/span>/.test(mk));
+check('라디오 선택지의 tag · hint', /세금계산서 기준<span class="sp-tag c-blue"[^>]*>전용<\/span><span class="sp-hint">선택지 안내/.test(mk));
+check('셀 객체: 값 + 표지 + 안내', mk.includes('1800000010<span class="sp-tag c-blue">전용</span><span class="sp-hint">칸 표지</span>'));
+check('셀 객체 edit:true는 그 셀만 편집 칸', count(mk, /<td class="g-c[^"]* e"/g) === 1);
+const ed = clone();
+ed.edition = { text: NASTY, color: 'green' };
+const edHtml = renderScreensHtml({ file: writeDef('edition.json', ed), lang: 'ko', now: NOW });
+check('edition: 상단 막대에 큰 표지 + 같은 색 줄 · 이스케이프', edHtml.includes('<header class="sp-bar ed-green">')
+  && edHtml.includes(`<span class="sp-ed c-green">${esc(NASTY)}</span>`) && !html.includes('class="sp-ed'));
+const ro = clone();
+ro.edition = { text: 'A', color: 'green' };
+ro.roster = [
+  { label: '밖에서', items: [{ text: NASTY, sub: '처음', state: 'ext' }] },
+  { label: '쓰는 화면', items: [{ text: '첫 화면', sub: '매달', state: 'use', go: ro.screens[1].id }, { text: '가끔', state: 'opt' }] },
+  { label: '안 씀', items: [{ text: '옛 화면', sub: '대신 B', state: 'off' }] },
+];
+const roHtml = renderScreensHtml({ file: writeDef('roster.json', ro), lang: 'ko', now: NOW });
+check('roster: 상단 줄 · 구역 이름 · 상태별 칩 · 이스케이프', roHtml.includes('<nav class="sp-roster ed-green"')
+  && roHtml.includes('<span class="sp-rl">안 씀</span>') && roHtml.includes(`<span class="sp-ri st-ext"><b>${esc(NASTY)}</b><small>처음</small></span>`)
+  && roHtml.includes('class="sp-ri st-opt"') && roHtml.includes('<span class="sp-ri st-off"><b>옛 화면</b><small>대신 B</small></span>')
+  && !html.includes('sp-roster"') && !html.includes('<nav class="sp-roster'));
+check('roster: go 가 있으면 그 화면으로 가는 버튼', new RegExp(`<button type="button" class="sp-ri st-use" data-go="${ro.screens[1].id}" data-jump data-hl="[^"]+"><b>첫 화면</b>`).test(roHtml));
+check('표지·안내는 설명 번호를 늘리지 않는다', count(mk, /data-mk-host=/g) === count(html, /data-mk-host=/g));
+check('표지 문자열도 이스케이프', !tHtml.includes(NASTY));
+
+const layout = clone();
+layout.edition = ed.edition;
+layout.screens[0].blocks[1].items[0].options[1] = { label: '이전 방식', muted: true, hint: NASTY };
+layout.screens[1].grid.pinLast = true;
+layout.roster = [ro.roster[1], { ...ro.roster[0], newLine: true }, ro.roster[2]];
+const layoutHtml = renderScreensHtml({ file: writeDef('layout.json', layout), lang: 'ko', now: NOW });
+check('라디오 muted는 해당 선택지만 흐리게 표시하고 안내를 유지한다', count(layoutHtml, /class="g-opt muted"/g) === 1
+  && layoutHtml.includes('이전 방식<span class="sp-hint">' + esc(NASTY)) && !html.includes('class="g-opt muted"'));
+check('pinLast는 격자에만 적용하고 열 순서와 합계를 그대로 둔다', count(layoutHtml, /class="g-gsc pin-last"/g) === 1
+  && layoutHtml.split('<table>')[1].split('</table>')[0] === html.split('<table>')[1].split('</table>')[0]
+  && !html.includes('class="g-gsc pin-last"'));
+check('newLine은 해당 구역부터 다음 줄로 묶는다', count(layoutHtml, /class="sp-rline"/g) === 2
+  && layoutHtml.includes('<div class="sp-rline"><div class="sp-rs"><span class="sp-rl">밖에서</span>') && !roHtml.includes('class="sp-rline"'));
+check('edition이 있으면 탭에서 유형과 문서 제목을 구분하고 이스케이프한다',
+  layoutHtml.includes('<title>' + esc(NASTY) + ' · 시험 리포트 · ZTEST01</title>') && html.includes('<title>ZTEST01 — 화면 미리보기</title>'));
+check('현재 칩 표시와 선택된 조건부 칩의 점선을 유지한다', layoutHtml.includes('.sp-ri.on::before{content:"▶"')
+  && layoutHtml.includes('.sp-ri.st-opt.on{border-color:'));
 
 // ⑺ 결정성
 console.log('⑺ 결정성');

@@ -95,7 +95,16 @@ user will see — selection texts and column headings in the language the
 document gives them. Put a `note` on each element the document says something
 about (required, default, what it does, when it is hidden) — one short sentence
 taken from the document, not a new fact; notes become the numbered
-explanations. Keep sample rows few — enough to show each status or case the
+explanations. When one preview carries several programs, give each screen a
+`group` (the program code and name) so the screen list reads as a tree — one
+branch per program, its selection screen and the screens under it. When the
+screens serve different variants of one process (for example a path used only
+with the standard SAP posting), declare top-level `tags` (`text`, `color` =
+gray | blue | green | orange | purple, `about?` = one line for the legend) and
+give each screen its `tag`. When a shared screen differs only in a part, put the
+`tag` / `hint` on that field, radio option or cell rather than in `about` —
+the reader must see it on the screen, not in the side text. `hint` is not a
+`note`: it gets no number and stays visible when the numbers are switched off. Keep sample rows few — enough to show each status or case the
 document names, usually three to eight; a count the document gives ("24 lines
 checked") goes in the status-bar message, not into 24 rows.
 
@@ -103,32 +112,53 @@ The format (the renderer rejects any key not listed here, with the path of the
 offending element):
 
 ```text
-{ program, title, tcode?, system?, source?, screens: [screen, ...] }   first screen must not be a popup
+{ program, title, tcode?, system?, source?, edition?, roster?, tags?, screens: [screen, ...] }   first screen must not be a popup
          system = a neutral label such as "DEV" — never a host name or a customer's system id
          (the page is meant to be mailed) · source = the design document's file name
+         edition = { text, color } when one page per variant is made (e.g. one per way of
+         working). The variant and document title appear in the top bar and browser tab.
+         The tab also shows the program name.
+         roster = [{ label, newLine?, items: [{ text, sub?, state, go? }] }] — a strip under the top bar
+         that says at a glance what this variant uses: state use | opt (only when it applies)
+         | off (not used here, struck through) | ext (done outside these screens, e.g. a
+         standard transaction). go = screen id to open. A triangle marks the active program.
+         Set newLine: true on a section to start a new row of sections in the strip.
 
 screen   id, kind, name                       kind: selection | list | screen | popup
+         group?                               the program the screen belongs to; screens of one
+                                              group sit next to each other and the screen list
+                                              draws them as one branch (only the current branch open)
+         tag?                                 one of the top-level tags: a coloured chip beside the
+                                              window / pop-up title and in the screen list
+         hint?                                one short line drawn inside the window under the
+                                              toolbar (no number) — a condition the reader must see
          title?, about?                       about = 1–2 sentences for the left panel
          selection: next? (what F8/Execute opens), back?, menu?, toolbar?, blocks?, message?
          list / screen: back?, menu?, toolbar?, header? [lines], blocks?, grid?, message?
          popup: over? (window behind it), icon? (question|info|warning|error), text? [lines],
                 blocks?, grid?, buttons?
 block    { title?, frame? (default true), items: [item, ...] }
-item     param  { label, value?, len?, required?, display?, note? }
-         range  { label, low?, high?, len?, required?, single? (no interval), note? }   select-options
-         radio  { label?, options: [{ label, on? }, ...], inline? (one line), note? }
-         check  { label, on?, note? }
-         list   { label, value?, len?, note? }                                          listbox
+item     param  { label, value?, len?, required?, display?, tag?, hint?, note? }
+         range  { label, low?, high?, len?, required?, single? (no interval), tag?, hint?, note? }
+         radio  { label?, options: [{ label, on?, muted?, tag?, hint? }, ...], inline? (one line), note? }
+                muted: true dims that choice while keeping its tag and hint readable.
+         check  { label, on?, tag?, hint?, note? }
+         list   { label, value?, len?, tag?, hint?, note? }                             listbox
+         (tag / hint on an item or option = a chip and a short line beside it on the screen)
          button { text, icon?, to?, does?, note? }
          text   { text, note? }    ·   skip {}  (blank line)
 button   { text?, icon?, key?, to?, does?, note? }      to = screen id it opens · does = one line
                                                          it shows when pressed (anything off-page)
 grid     { title?, columns: [col, ...], rows?: [row, ...], totals?: row, toolbar?: [button],
-           standard? (ALV standard toolbar, default true), select? (row selector, default true) }
+           standard? (ALV standard toolbar, default true), select? (row selector, default true),
+           pinLast? (true pins the final column to the right during horizontal scrolling
+                     and wraps long cell text without changing the column order) }
          or a list of grids — a split screen, drawn top to bottom
 col      { label, name?, type? (text|num|date|icon|check), key?, len?, does?, color?
            (blue|green|yellow|orange|red), edit?, note? }
 row      [cell, ...] in column order, or { <column name or label>: cell }
+         a cell is a value, or { value, tag?, hint?, edit? } when that one cell needs a mark
+         or its own edit state (edit overrides the column's)
          icon cells: green | red | yellow | gray (LED) · check cells: true / "X"
 message  { type: S|W|E|I, text }
 icon     execute enter save back cancel print find detail filter sum export create change

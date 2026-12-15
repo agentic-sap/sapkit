@@ -52,6 +52,7 @@ const UI = {
     basis: (src) => `설계서 ${src} 기준`,
     draft: '초안 — 설계 승인 전',
     screens: '화면 목록',
+    roster: '이 문서가 다루는 범위',
     nums: '설명 번호',
     keys: 'F8 실행 · F3 뒤로 · Esc 닫기 — 화면의 버튼을 눌러도 이동합니다',
     approx: '실제 SAP 화면과 글꼴·간격은 조금 다를 수 있습니다. 값은 예시입니다.',
@@ -74,6 +75,7 @@ const UI = {
     basis: (src) => `from design document ${src}`,
     draft: 'Draft — design not yet approved',
     screens: 'Screens',
+    roster: 'What this page covers',
     nums: 'Numbers',
     keys: 'F8 Execute · F3 Back · Esc Close — the buttons on the screen move too',
     approx: 'Fonts and spacing differ slightly from real SAP GUI. Values are examples.',
@@ -96,6 +98,7 @@ const UI = {
     basis: (src) => `設計書 ${src} に基づく`,
     draft: '下書き — 設計承認前',
     screens: '画面一覧',
+    roster: 'このページの範囲',
     nums: '説明番号',
     keys: 'F8 実行 · F3 戻る · Esc 閉じる — 画面のボタンでも移動できます',
     approx: '実際の SAP 画面とはフォントや間隔が少し異なります。値は例です。',
@@ -186,17 +189,17 @@ class DefinitionError extends Error {}
 
 const KINDS = ['selection', 'list', 'screen', 'popup'];
 const SCREEN_KEYS = {
-  selection: ['id', 'kind', 'name', 'title', 'about', 'next', 'back', 'menu', 'toolbar', 'blocks', 'message'],
-  list: ['id', 'kind', 'name', 'title', 'about', 'back', 'menu', 'toolbar', 'header', 'blocks', 'grid', 'message'],
-  screen: ['id', 'kind', 'name', 'title', 'about', 'back', 'menu', 'toolbar', 'header', 'blocks', 'grid', 'message'],
-  popup: ['id', 'kind', 'name', 'title', 'about', 'over', 'icon', 'text', 'blocks', 'grid', 'buttons'],
+  selection: ['id', 'kind', 'name', 'group', 'tag', 'hint', 'title', 'about', 'next', 'back', 'menu', 'toolbar', 'blocks', 'message'],
+  list: ['id', 'kind', 'name', 'group', 'tag', 'hint', 'title', 'about', 'back', 'menu', 'toolbar', 'header', 'blocks', 'grid', 'message'],
+  screen: ['id', 'kind', 'name', 'group', 'tag', 'hint', 'title', 'about', 'back', 'menu', 'toolbar', 'header', 'blocks', 'grid', 'message'],
+  popup: ['id', 'kind', 'name', 'group', 'tag', 'hint', 'title', 'about', 'over', 'icon', 'text', 'blocks', 'grid', 'buttons'],
 };
 const ITEM_KEYS = {
-  param: ['type', 'label', 'value', 'len', 'required', 'display', 'note'],
-  range: ['type', 'label', 'low', 'high', 'len', 'required', 'single', 'note'],
+  param: ['type', 'label', 'value', 'len', 'required', 'display', 'tag', 'hint', 'note'],
+  range: ['type', 'label', 'low', 'high', 'len', 'required', 'single', 'tag', 'hint', 'note'],
   radio: ['type', 'label', 'options', 'inline', 'note'],
-  check: ['type', 'label', 'on', 'note'],
-  list: ['type', 'label', 'value', 'len', 'note'],
+  check: ['type', 'label', 'on', 'tag', 'hint', 'note'],
+  list: ['type', 'label', 'value', 'len', 'tag', 'hint', 'note'],
   button: ['type', 'text', 'icon', 'to', 'does', 'note'],
   text: ['type', 'text', 'note'],
   skip: ['type'],
@@ -206,11 +209,22 @@ const COLUMN_KEYS = ['label', 'name', 'type', 'key', 'len', 'does', 'color', 'ed
 const COLUMN_TYPES = ['text', 'num', 'date', 'icon', 'check'];
 const COLORS = ['blue', 'green', 'yellow', 'orange', 'red'];
 const POPUP_ICONS = ['question', 'info', 'warning', 'error'];
-const TOP_KEYS = ['program', 'title', 'tcode', 'system', 'source', 'screens'];
+const TOP_KEYS = ['program', 'title', 'tcode', 'system', 'source', 'edition', 'roster', 'tags', 'screens'];
+const ROSTER_STATES = ['use', 'opt', 'off', 'ext'];
+const TAG_KEYS = ['text', 'color', 'about'];
+const TAG_COLORS = ['gray', 'blue', 'green', 'orange', 'purple'];
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string';
 const isScalar = (v) => v === null || ['string', 'number', 'boolean'].includes(typeof v);
+/** Tags declared at the top of the definition being validated (validateScreens fills it first). */
+let declaredTags = new Set();
+/** `tag` (a declared tag) and `hint` (a short line shown on the screen itself, no number) are allowed together on several elements. */
+function checkMark(obj, path) {
+  optStr(obj, 'tag', path);
+  optStr(obj, 'hint', path);
+  if (obj.tag !== undefined && !declaredTags.has(obj.tag)) fail(path, `"tag" "${obj.tag}" is not declared in "tags"`);
+}
 
 function fail(path, msg) {
   throw new DefinitionError(`${path}: ${msg}`);
@@ -264,6 +278,7 @@ function checkItem(it, path, refs) {
   }
   keysOnly(it, ITEM_KEYS[it.type], path);
   optStr(it, 'note', path);
+  checkMark(it, path);
   switch (it.type) {
     case 'param':
     case 'list':
@@ -286,8 +301,10 @@ function checkItem(it, path, refs) {
       optBool(it, 'inline', path);
       if (!Array.isArray(it.options) || it.options.length < 2) fail(path, '"options" must list at least two choices');
       it.options.forEach((o, i) => {
-        keysOnly(o, ['label', 'on'], `${path}.options[${i}]`);
+        keysOnly(o, ['label', 'on', 'muted', 'tag', 'hint'], `${path}.options[${i}]`);
         needStr(o, 'label', `${path}.options[${i}]`);
+        checkMark(o, `${path}.options[${i}]`);
+        optBool(o, 'muted', `${path}.options[${i}]`);
         optBool(o, 'on', `${path}.options[${i}]`);
       });
       if (it.options.filter((o) => o.on).length > 1) fail(path, 'only one radio option can be "on"');
@@ -322,6 +339,13 @@ function checkBlocks(blocks, path, refs) {
 }
 
 function checkCell(v, col, path) {
+  // A cell may be an object when it needs a mark or its own edit state; `value` then holds the cell.
+  if (isObj(v)) {
+    keysOnly(v, ['value', 'tag', 'hint', 'edit'], path);
+    checkMark(v, path);
+    optBool(v, 'edit', path);
+    v = v.value === undefined ? null : v.value;
+  }
   if (!isScalar(v)) fail(path, 'a cell must be text, a number, true/false or null');
   if (col.type === 'icon' && isStr(v) && v && !Object.hasOwn(LEDS, v)) {
     fail(path, `an icon cell takes ${Object.keys(LEDS).join(' / ')} (or empty), not ${JSON.stringify(v)}`);
@@ -353,10 +377,11 @@ function checkGrid(g, path, refs) {
     g.forEach((one, i) => checkGrid(one, `${path}[${i}]`, refs));
     return;
   }
-  keysOnly(g, ['title', 'columns', 'rows', 'totals', 'toolbar', 'standard', 'select'], path);
+  keysOnly(g, ['title', 'columns', 'rows', 'totals', 'toolbar', 'standard', 'select', 'pinLast'], path);
   optStr(g, 'title', path);
   optBool(g, 'standard', path);
   optBool(g, 'select', path);
+  optBool(g, 'pinLast', path);
   if (!Array.isArray(g.columns) || !g.columns.length) fail(path, '"columns" must list at least one column');
   g.columns.forEach((c, i) => {
     const p = `${path}.columns[${i}]`;
@@ -382,8 +407,53 @@ export function validateScreens(doc) {
   needStr(doc, 'title', '(top)');
   for (const k of ['tcode', 'system', 'source']) optStr(doc, k, '(top)');
   if (!Array.isArray(doc.screens) || !doc.screens.length) fail('(top)', '"screens" must list at least one screen');
+  // Tags mark which variant of the process a screen belongs to; each is declared once with its colour.
+  // edition: which variant this whole page documents (one page per variant), shown large in the top bar.
+  if (doc.edition !== undefined) {
+    keysOnly(doc.edition, ['text', 'color'], '(top).edition');
+    needStr(doc.edition, 'text', '(top).edition');
+    if (!TAG_COLORS.includes(doc.edition.color)) fail('(top).edition', `"color" must be one of ${TAG_COLORS.join(', ')}`);
+  }
+  const tagNames = new Set();
+  declaredTags = tagNames;
+  if (doc.tags !== undefined) {
+    if (!Array.isArray(doc.tags) || !doc.tags.length) fail('(top)', '"tags" must list at least one tag');
+    doc.tags.forEach((g, i) => {
+      const p = `tags[${i}]`;
+      keysOnly(g, TAG_KEYS, p);
+      needStr(g, 'text', p);
+      optStr(g, 'about', p);
+      if (!TAG_COLORS.includes(g.color)) fail(p, `"color" must be one of ${TAG_COLORS.join(', ')}`);
+      if (tagNames.has(g.text)) fail(p, `duplicate tag "${g.text}"`);
+      tagNames.add(g.text);
+    });
+  }
   const refs = [];
+  // roster: what this page's variant uses, at a glance — sections of chips under the top bar.
+  // state: use (used) · opt (used only when it applies) · off (not used here) · ext (done outside these screens).
+  if (doc.roster !== undefined) {
+    if (!Array.isArray(doc.roster) || !doc.roster.length) fail('(top)', '"roster" must list at least one section');
+    doc.roster.forEach((sec, i) => {
+      const p = `roster[${i}]`;
+      keysOnly(sec, ['label', 'items', 'newLine'], p);
+      optBool(sec, 'newLine', p);
+      needStr(sec, 'label', p);
+      if (!Array.isArray(sec.items) || !sec.items.length) fail(p, '"items" must list at least one item');
+      sec.items.forEach((it, k) => {
+        const q = `${p}.items[${k}]`;
+        keysOnly(it, ['text', 'sub', 'state', 'go'], q);
+        needStr(it, 'text', q);
+        optStr(it, 'sub', q);
+        if (!ROSTER_STATES.includes(it.state)) fail(q, `"state" must be one of ${ROSTER_STATES.join(', ')}`);
+        if (it.go !== undefined) {
+          optStr(it, 'go', q);
+          refs.push({ path: `${q}.go`, id: it.go, window: false });
+        }
+      });
+    });
+  }
   const ids = new Map();
+  const groupAt = new Map();
   doc.screens.forEach((s, i) => {
     const p = `screens[${i}]`;
     if (!isObj(s)) fail(p, 'must be an object');
@@ -394,7 +464,13 @@ export function validateScreens(doc) {
     if (ids.has(s.id)) fail(p, `duplicate id "${s.id}" (also screens[${ids.get(s.id)}])`);
     ids.set(s.id, i);
     needStr(s, 'name', p);
-    for (const k of ['title', 'about']) optStr(s, k, p);
+    for (const k of ['group', 'title', 'about']) optStr(s, k, p);
+    checkMark(s, p);
+    // One program's screens sit together, so the screen list can draw them as one branch.
+    if (s.group !== undefined && s.group !== doc.screens[i - 1]?.group && groupAt.has(s.group)) {
+      fail(p, `screens of group "${s.group}" must be next to each other (also screens[${groupAt.get(s.group)}])`);
+    }
+    if (s.group !== undefined && !groupAt.has(s.group)) groupAt.set(s.group, i);
     if (s.menu !== undefined && !(Array.isArray(s.menu) && s.menu.every(isStr))) fail(p, '"menu" must be a list of strings');
     if (s.header !== undefined && !(Array.isArray(s.header) && s.header.every(isStr))) fail(p, '"header" must be a list of strings');
     if (s.text !== undefined && !(Array.isArray(s.text) && s.text.every(isStr))) fail(p, '"text" must be a list of strings');
@@ -471,6 +547,14 @@ const GEO = {
 };
 
 /** Rough advance width at 12.5 px: CJK and Hangul take about twice an ASCII cell. */
+/** The width a tag chip and hint take beside an element. */
+const markPx = (m) => (m.tag ? textPx(m.tag) + 22 : 0) + (m.hint ? textPx(m.hint) * 0.9 + 8 : 0);
+/** A tag chip and/or hint drawn on the screen itself, beside the element they qualify. */
+function markHtml(doc, m) {
+  if (!m.tag && !m.hint) return '';
+  return `${m.tag ? tagChip(doc, m.tag) : ''}${m.hint ? `<span class="sp-hint">${h(m.hint)}</span>` : ''}`;
+}
+
 const textPx = (s) => [...String(s ?? '')].reduce((w, ch) => w + (ch.codePointAt(0) > 0x2e7f ? 13 : 7), 0);
 
 function fieldHtml(value, len, { left, required = false, display = false, max = 400, fallback = 10 }) {
@@ -483,21 +567,22 @@ function fieldHtml(value, len, { left, required = false, display = false, max = 
 /** The right edge an item reaches, so its block can be given a width that holds it. */
 function itemRight(it, g) {
   switch (it.type) {
-    case 'param': return g.fx + pxFor(it.len, 10, 400);
-    case 'list': return g.fx + pxFor(it.len, 16, 320);
-    case 'range': return g.mx + 22;
+    case 'param': return g.fx + pxFor(it.len, 10, 400) + (markPx(it) ? markPx(it) + 10 : 0);
+    case 'list': return g.fx + pxFor(it.len, 16, 320) + (markPx(it) ? markPx(it) + 10 : 0);
+    case 'range': return g.mx + 22 + (markPx(it) ? markPx(it) + 10 : 0);
     case 'radio': {
-      const opts = it.options.reduce((w, o) => w + textPx(o.label) + 45, 0);
-      return it.inline ? (it.label ? g.fx : 0) + opts : Math.max(textPx(it.label), ...it.options.map((o) => textPx(o.label) + 20));
+      const opts = it.options.reduce((w, o) => w + textPx(o.label) + 45 + markPx(o), 0);
+      return it.inline ? (it.label ? g.fx : 0) + opts : Math.max(textPx(it.label), ...it.options.map((o) => textPx(o.label) + 20 + markPx(o)));
     }
-    case 'check': return textPx(it.label) + 20;
+    case 'check': return textPx(it.label) + 20 + markPx(it);
     case 'button': return textPx(it.text) + (it.icon ? 42 : 22);
     case 'text': return Math.max(...String(it.text).split('\n').map(textPx));
     default: return 0;
   }
 }
 
-function itemHtml(it, t, notes, g) {
+function itemHtml(it, t, notes, g, doc) {
+  const ann = (left) => (it.tag || it.hint ? `<span class="g-ann" style="left:${left}px">${markHtml(doc, it)}</span>` : '');
   const [host, badge] = notes.mark(it.label ?? it.text ?? '', it.note);
   const row = (cls, inner) => `<div class="g-row g-host${cls}"${host}>${badge}${inner}</div>`;
   const lab = (text) => `<span class="g-lab" style="width:${g.lw}px">${h(text)}</span>`;
@@ -505,22 +590,23 @@ function itemHtml(it, t, notes, g) {
   switch (it.type) {
     case 'param':
       return row('', lab(it.label)
-        + fieldHtml(it.value, it.len, { left: g.fx, required: it.required, display: it.display }));
+        + fieldHtml(it.value, it.len, { left: g.fx, required: it.required, display: it.display })
+        + ann(g.fx + pxFor(it.len, 10, 400) + 10));
     case 'list': {
       const w = pxFor(it.len, 16, 320);
       return row('', lab(it.label)
-        + `<span class="g-in g-dd" style="left:${g.fx}px;width:${w}px">${h(it.value ?? '')}<b>▾</b></span>`);
+        + `<span class="g-in g-dd" style="left:${g.fx}px;width:${w}px">${h(it.value ?? '')}<b>▾</b></span>` + ann(g.fx + w + 10));
     }
     case 'range': {
       const low = fieldHtml(it.low, it.len, { left: g.fx, required: it.required, max: g.tx - g.fx - 6 });
-      if (it.single) return row('', `${lab(it.label)}${low}${multi}`);
+      if (it.single) return row('', `${lab(it.label)}${low}${multi}${ann(g.mx + 32)}`);
       return row('', `${lab(it.label)}${low}`
         + `<span class="g-to" style="left:${g.tx}px">${h(t.to)}</span>`
         + fieldHtml(it.high, it.len, { left: g.hx, max: g.mx - g.hx - 4 })
-        + multi);
+        + multi + ann(g.mx + 32));
     }
     case 'radio': {
-      const opts = it.options.map((o) => `<span class="g-opt"><span class="g-rb${o.on ? ' on' : ''}"></span>${h(o.label)}</span>`);
+      const opts = it.options.map((o) => `<span class="g-opt${o.muted ? ' muted' : ''}"><span class="g-rb${o.on ? ' on' : ''}"></span>${h(o.label)}${markHtml(doc, o)}</span>`);
       if (it.inline) {
         const lead = it.label ? lab(it.label) : '';
         return row(' g-inl', `${lead}<span class="g-opts" style="left:${it.label ? g.fx : 0}px">${opts.join('')}</span>`);
@@ -529,7 +615,7 @@ function itemHtml(it, t, notes, g) {
       return `<div class="g-host g-stack"${host}>${badge}${head}${opts.map((o) => `<div class="g-row">${o}</div>`).join('')}</div>`;
     }
     case 'check':
-      return row('', `<span class="g-opt"><span class="g-cb${it.on ? ' on' : ''}"></span>${h(it.label)}</span>`);
+      return row('', `<span class="g-opt"><span class="g-cb${it.on ? ' on' : ''}"></span>${h(it.label)}${markHtml(doc, it)}</span>`);
     case 'button': {
       const attrs = it.to ? `data-go="${h(it.to)}"` : `data-say="${h(it.does ?? `${it.text} — ${t.noAction}`)}"`;
       const extra = it.to && it.does ? ` data-say="${h(it.does)}"` : '';
@@ -544,7 +630,7 @@ function itemHtml(it, t, notes, g) {
   }
 }
 
-function blocksHtml(blocks, t, notes, g) {
+function blocksHtml(blocks, t, notes, g, doc) {
   return (blocks ?? []).map((b) => {
     const frame = b.frame !== false;
     const title = b.title ? `<h4>${h(b.title)}</h4>` : '';
@@ -552,7 +638,7 @@ function blocksHtml(blocks, t, notes, g) {
     // block no width of their own: size it from the widest row (+ margins).
     const width = Math.max(textPx(b.title) + 30, ...b.items.map((it) => itemRight(it, g))) + 46;
     return `<div class="g-blk${frame ? '' : ' nf'}" style="min-width:${width}px">${title}`
-      + `${b.items.map((it) => itemHtml(it, t, notes, g)).join('')}</div>`;
+      + `${b.items.map((it) => itemHtml(it, t, notes, g, doc)).join('')}</div>`;
   }).join('');
 }
 
@@ -563,27 +649,30 @@ function cellValue(row, cols, i) {
   return Object.hasOwn(row, c.label) ? row[c.label] : undefined;
 }
 
-function cellHtml(v, c, totals) {
+function cellHtml(v, c, totals, doc) {
+  const m = isObj(v) ? v : null;
+  if (m) v = m.value;
   const cls = ['g-c'];
   if (c.key) cls.push('k');
   if (c.color) cls.push(`c-${c.color}`);
   if (c.type === 'num') cls.push('n');
   if (c.type === 'icon' || c.type === 'check') cls.push('m');
-  if (c.edit && !totals) cls.push('e');
+  if ((m && m.edit !== undefined ? m.edit : c.edit) && !totals) cls.push('e');
   let inner;
   if (v === undefined || v === null || v === '') inner = '';
   else if (c.type === 'icon' && Object.hasOwn(LEDS, v)) inner = icon(LEDS[v]);
   else if (c.type === 'check') inner = `<span class="g-cb${v === true || v === 'X' || v === 'x' ? ' on' : ''}"></span>`;
   else inner = h(v);
   if (totals && inner && c.type === 'num') inner = `<em>▪</em> ${inner}`;
+  if (m) inner += markHtml(doc, m);
   const say = !totals && c.does && inner ? ` data-say="${h(c.does)}"` : '';
   if (say) cls.push('hs');
   return `<td class="${cls.join(' ')}"${say}>${inner}</td>`;
 }
 
-function gridHtml(g, t, notes) {
+function gridHtml(g, t, notes, doc) {
   if (!g) return '';
-  if (Array.isArray(g)) return g.map((one) => `<div class="g-split">${gridHtml(one, t, notes)}</div>`).join('');
+  if (Array.isArray(g)) return g.map((one) => `<div class="g-split">${gridHtml(one, t, notes, doc)}</div>`).join('');
   const tb = [];
   if (g.standard !== false) {
     const a = t.alv;
@@ -604,13 +693,13 @@ function gridHtml(g, t, notes) {
     return `<th class="g-host${c.type === 'num' ? ' n' : ''}"${host}${w}>${badge}${h(c.label)}</th>`;
   }).join('');
   const body = (g.rows ?? []).map((r, ri) => `<tr${ri % 2 ? ' class="z"' : ''}>${sel ? '<td class="g-sel"></td>' : ''}`
-    + g.columns.map((c, i) => cellHtml(cellValue(r, g.columns, i), c, false)).join('') + '</tr>').join('');
+    + g.columns.map((c, i) => cellHtml(cellValue(r, g.columns, i), c, false, doc)).join('') + '</tr>').join('');
   const totals = g.totals
-    ? `<tr class="g-tot">${sel ? '<td class="g-sel"></td>' : ''}${g.columns.map((c, i) => cellHtml(cellValue(g.totals, g.columns, i), c, true)).join('')}</tr>`
+    ? `<tr class="g-tot">${sel ? '<td class="g-sel"></td>' : ''}${g.columns.map((c, i) => cellHtml(cellValue(g.totals, g.columns, i), c, true, doc)).join('')}</tr>`
     : '';
   const caption = g.title ? `<div class="g-gcap">${h(g.title)}</div>` : '';
   return `<div class="g-grid">${caption}${tb.length ? `<div class="g-gtb">${tb.join('')}</div>` : ''}`
-    + `<div class="g-gsc"><table><thead><tr>${sel ? '<th class="g-sel">' + icon('grid', 'g-i g-si') + '</th>' : ''}${head}</tr></thead>`
+    + `<div class="g-gsc${g.pinLast ? ' pin-last' : ''}"><table><thead><tr>${sel ? '<th class="g-sel">' + icon('grid', 'g-i g-si') + '</th>' : ''}${head}</tr></thead>`
     + `<tbody>${body}${totals}</tbody></table></div></div>`;
 }
 
@@ -644,7 +733,8 @@ function windowHtml(s, idx, doc, t) {
   app.push(...(s.toolbar ?? []).map((b) => buttonHtml(b, t, notes)));
   const header = s.header && s.header.length
     ? `<div class="g-hdr">${s.header.map((l) => `<div>${h(l)}</div>`).join('')}</div>` : '';
-  const body = `${header}${blocksHtml(s.blocks, t, notes, GEO.win)}${gridHtml(s.grid, t, notes)}`;
+  const hint = s.hint ? `<div class="g-hint">${lines(s.hint)}</div>` : '';
+  const body = `${header}${hint}${blocksHtml(s.blocks, t, notes, GEO.win, doc)}${gridHtml(s.grid, t, notes, doc)}`;
   const menu = (s.menu ?? t.menu[s.kind]).map((m) => `<span>${h(m)}</span>`).join('');
   const sysinfo = doc.system ? `▷ ${h(doc.system)} ▾ <i>|</i> INS` : 'INS';
   // The window's own "back" target is data-up, never data-back: the click handler
@@ -652,7 +742,7 @@ function windowHtml(s, idx, doc, t) {
   const html = `<div class="g-win" data-id="${h(s.id)}"${s.back ? ` data-up="${h(s.back)}"` : ''}${idx ? ' hidden' : ''}>`
     + `<div class="g-menu"><span class="g-mi">${icon('page')}</span>${menu}<span class="g-ctl"><i>—</i><i>▢</i><i>✕</i></span></div>`
     + `<div class="g-sys">${SYS_ICONS(t)}</div>`
-    + `<div class="g-ttl">${h(s.title ?? doc.title)}</div>`
+    + `<div class="g-ttl">${h(s.title ?? doc.title)}${s.tag ? tagChip(doc, s.tag) : ''}</div>`
     + `<div class="g-app">${app.join('')}</div>`
     + `<div class="g-body">${body}</div>`
     + `<div class="g-st">${messageHtml(s.message)}<span class="g-logo">SAP</span><span class="g-sys2">${sysinfo}</span></div>`
@@ -664,7 +754,8 @@ function popupHtml(s, idx, doc, t) {
   const notes = makeNotes(idx);
   const text = s.text && s.text.length
     ? `<div class="g-ptx">${s.icon ? icon(s.icon, 'g-i g-pic') : ''}<div>${s.text.map((l) => `<p>${lines(l)}</p>`).join('')}</div></div>` : '';
-  const body = `${text}${blocksHtml(s.blocks, t, notes, GEO.pop)}${gridHtml(s.grid, t, notes)}`;
+  const hint = s.hint ? `<div class="g-hint">${lines(s.hint)}</div>` : '';
+  const body = `${text}${hint}${blocksHtml(s.blocks, t, notes, GEO.pop, doc)}${gridHtml(s.grid, t, notes, doc)}`;
   const buttons = (s.buttons && s.buttons.length ? s.buttons : [{ text: t.ok, icon: 'enter' }]).map((b) => {
     const [host, badge] = notes.mark(b.text ?? b.icon, b.note);
     const act = b.to ? `data-go="${h(b.to)}"` : 'data-close';
@@ -673,15 +764,72 @@ function popupHtml(s, idx, doc, t) {
   }).join('');
   const html = `<div class="g-veil" data-id="${h(s.id)}"${s.over ? ` data-over="${h(s.over)}"` : ''} hidden>`
     + `<div class="g-pop" role="dialog" aria-label="${h(s.title ?? s.name)}">`
-    + `<div class="g-pt"><span>${h(s.title ?? s.name)}</span><i data-close>✕</i></div>`
+    + `<div class="g-pt"><span>${h(s.title ?? s.name)}${s.tag ? tagChip(doc, s.tag) : ''}</span><i data-close>✕</i></div>`
     + `<div class="g-pb2">${body}</div><div class="g-pop-f">${buttons}</div></div></div>`;
   return { html, notes: notes.list };
 }
 
-function panelHtml(s, idx, notes, t) {
+/**
+ * The screen list. Without any `group` it is the flat list it always was. With groups, each run of
+ * screens sharing a group becomes one branch: a header that opens the group's first screen, and the
+ * screens indented under it. Only the branch holding the current screen is open (the page script).
+ */
+function tagChip(doc, text) {
+  if (text === undefined) return '';
+  const g = doc.tags.find((x) => x.text === text);
+  return `<span class="sp-tag c-${g.color}"${g.about ? ` title="${h(g.about)}"` : ''}>${h(text)}</span>`;
+}
+
+function rosterHtml(doc, t) {
+  if (!doc.roster) return '';
+  const byId = new Map(doc.screens.map((s) => [s.id, s]));
+  // Highlight key = the first screen of the target's group, so the chip stays lit on every screen of that program.
+  const hl = (id) => {
+    const g = byId.get(id).group;
+    return g === undefined ? id : doc.screens.find((s) => s.group === g).id;
+  };
+  const chip = (it) => {
+    const inner = `<b>${h(it.text)}</b>${it.sub ? `<small>${h(it.sub)}</small>` : ''}`;
+    return it.go
+      ? `<button type="button" class="sp-ri st-${it.state}" data-go="${h(it.go)}" data-jump data-hl="${h(hl(it.go))}">${inner}</button>`
+      : `<span class="sp-ri st-${it.state}">${inner}</span>`;
+  };
+  const rows = [''];
+  for (const sec of doc.roster) {
+    if (sec.newLine && rows[0]) rows.push('');
+    rows[rows.length - 1] += `<div class="sp-rs"><span class="sp-rl">${h(sec.label)}</span>${sec.items.map(chip).join('')}</div>`;
+  }
+  return `<nav class="sp-roster${doc.edition ? ` ed-${doc.edition.color}` : ''}" aria-label="${h(t.roster)}">`
+    + (rows.length === 1 ? rows[0] : rows.map((row) => `<div class="sp-rline">${row}</div>`).join('')) + '</nav>';
+}
+
+function tocHtml(doc, t) {
+  // A screen inside a group repeats its chip only when it differs from the group's (first screen's) tag.
+  const item = (s, i, sub, groupTag) => `<button type="button" class="sp-scr${sub ? ' sub' : ''}${i ? '' : ' cur'}" data-go="${h(s.id)}" data-jump>`
+    + `<span class="k">${h(t.kinds[s.kind])}</span><span>${i + 1}. ${h(s.name)}${s.tag !== groupTag ? tagChip(doc, s.tag) : ''}</span></button>`;
+  if (!doc.screens.some((s) => s.group !== undefined)) return doc.screens.map((s, i) => item(s, i, false)).join('');
+  let out = '';
+  for (let i = 0; i < doc.screens.length;) {
+    const g = doc.screens[i].group;
+    if (g === undefined) { out += item(doc.screens[i], i, false); i += 1; continue; }
+    let kids = '';
+    const first = doc.screens[i];
+    for (; i < doc.screens.length && doc.screens[i].group === g; i += 1) kids += item(doc.screens[i], i, true, first.tag);
+    out += `<div class="sp-grp"><button type="button" class="sp-gh" data-go="${h(first.id)}" data-jump aria-expanded="false">`
+      + `<span class="tw" aria-hidden="true">▸</span><span class="gt">${h(g)}</span>${tagChip(doc, first.tag)}</button><div class="sp-gk">${kids}</div></div>`;
+  }
+  return out;
+}
+
+function legendHtml(doc) {
+  if (!doc.tags || !doc.tags.some((g) => g.about)) return '';
+  return `<div class="sp-legend">${doc.tags.map((g) => `<span>${tagChip(doc, g.text)}${g.about ? `<small>${h(g.about)}</small>` : ''}</span>`).join('')}</div>`;
+}
+
+function panelHtml(doc, s, idx, notes, t) {
   const items = notes.map((n) => `<li data-mk="${n.key}"><span class="nb">${n.n}</span><span><b>${h(n.label)}</b> ${lines(n.note)}</span></li>`).join('');
   return `<div class="sp-desc" data-for="${h(s.id)}"${idx ? ' hidden' : ''}>`
-    + `<h3>${h(s.name)}</h3><p class="sp-sub">${h(t.kinds[s.kind])}${s.title ? ` · ${h(s.title)}` : ''}</p>`
+    + `${s.group !== undefined ? `<p class="sp-gn">${h(s.group)}</p>` : ''}<h3>${h(s.name)}</h3><p class="sp-sub">${h(t.kinds[s.kind])}${s.title ? ` · ${h(s.title)}` : ''}</p>`
     + `${s.about ? `<p>${lines(s.about)}</p>` : ''}${items ? `<ol class="sp-notes">${items}</ol>` : ''}</div>`;
 }
 
@@ -695,19 +843,73 @@ button{font:inherit}
 .sp-brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0}
 .sp-brand b{font-size:15.5px}
 .sp-brand span{font-size:12px;color:#b5c3d1}
+.sp-ed+span{font-size:15px;font-weight:700;color:#fff}
+.sp-brand .sp-ed{align-self:center;font:700 14px/1.6 system-ui,sans-serif;color:#fff;padding:1px 12px;border-radius:5px}
+.sp-ed.c-gray{background:#5f6b78}.sp-ed.c-blue{background:#2f6db5}.sp-ed.c-green{background:#216d3d}.sp-ed.c-orange{background:#934900}.sp-ed.c-purple{background:#7445a6}
+.sp-bar.ed-gray{border-bottom:4px solid #5f6b78}.sp-bar.ed-blue{border-bottom:4px solid #2f6db5}.sp-bar.ed-green{border-bottom:4px solid #216d3d}.sp-bar.ed-orange{border-bottom:4px solid #934900}.sp-bar.ed-purple{border-bottom:4px solid #7445a6}
 .sp-tools{display:flex;align-items:center;gap:12px;font-size:12.5px}
 .sp-draft{background:#f4c52a;color:#3a2c00;font-weight:700;border-radius:4px;padding:1px 8px}
 .sp-tools label{display:inline-flex;gap:5px;align-items:center;cursor:pointer;color:#c9d5e0}
+.sp-roster{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding:7px 16px;background:#f7f9fb;border-bottom:1px solid #d6dde4;--ed:#2f6db5}
+.sp-roster.ed-gray{--ed:#5f6b78}.sp-roster.ed-green{--ed:#216d3d}.sp-roster.ed-orange{--ed:#934900}.sp-roster.ed-purple{--ed:#7445a6}
+.sp-rline{display:flex;flex:1 0 100%;min-width:0;flex-wrap:wrap;align-items:center;gap:inherit}
+.sp-rs{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.sp-rl{font-size:12px;font-weight:700;color:#52606d;margin-right:3px}
+.sp-ri{display:inline-flex;align-items:baseline;gap:6px;padding:2px 9px;border-radius:6px;border:1.5px solid transparent;background:#fff;color:#1f2933;font:inherit;font-size:13px;line-height:1.5}
+.sp-ri b{font-weight:600}
+.sp-ri small{font-size:11.5px;color:#66737f}
+.sp-ri.st-use{border-color:var(--ed)}
+.sp-ri.st-opt{border-color:var(--ed);border-style:dashed}
+.sp-ri.st-ext{background:#e9edf1;border-color:#9aa5b1}
+.sp-ri.st-off{background:transparent;border:1.5px dotted #94a1af;color:#5f6b78}
+.sp-ri.st-off b{text-decoration:line-through;font-weight:400}
+.sp-ri.st-off small{color:#5f6b78}
+button.sp-ri{cursor:pointer}
+button.sp-ri:hover{box-shadow:0 0 0 1px var(--ed)}
+.sp-ri.on{background:var(--ed);color:#fff}
+.sp-ri.on::before{content:"▶";font-size:10px}
+.sp-ri.on small{color:#fff}
+.sp-ri.st-opt.on{border-color:#fff;outline:1px solid var(--ed)}
 .sp-wrap{flex:1;min-height:0;display:grid;grid-template-columns:320px minmax(0,1fr)}
-.sp-panel{min-height:0;overflow:auto;background:#fff;border-right:1px solid #d6dde4;display:flex;flex-direction:column}
-.sp-toc{padding:12px 10px 6px;border-bottom:1px solid #e3e8ed}
+.sp-panel{min-height:0;overflow:hidden;background:#fff;border-right:1px solid #d6dde4;display:flex;flex-direction:column}
+/* The screen list scrolls on its own so a long list never pushes the explanation below the fold. */
+.sp-toc{position:relative;flex:0 1 auto;max-height:34vh;overflow:auto;padding:10px 10px 6px;border-bottom:1px solid #e3e8ed}
 .sp-toc h2,.sp-now h2{font-size:11.5px;letter-spacing:.06em;color:#66737f;margin:2px 8px 6px}
-.sp-scr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;width:100%;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13.5px}
+.sp-scr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;width:100%;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:13px;line-height:1.35}
 .sp-scr:hover{background:#eef3f8}
+.sp-gh{all:unset;box-sizing:border-box;display:flex;gap:6px;align-items:center;width:100%;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:700;color:#1f3b57}
+.sp-gh:hover{background:#eef3f8}
+.sp-gh .tw{display:inline-block;width:12px;color:#66737f;transition:transform .12s}
+.sp-grp.open>.sp-gh .tw{transform:rotate(90deg)}
+.sp-grp:not(.open)>.sp-gk{display:none}
+.sp-scr.sub{padding-left:26px}
+.sp-gh .gt{flex:1 1 auto;min-width:0}
+.sp-tag{display:inline-block;flex:none;margin-left:6px;padding:0 6px;border-radius:4px;font:600 11px/1.7 system-ui,sans-serif;vertical-align:1px;white-space:nowrap}
+.g-ttl .sp-tag,.g-pt .sp-tag{margin-left:10px;font-size:11.5px;font-style:normal;vertical-align:2px}
+/* On the SAP title bar a pale chip disappears: fill it, and keep the neutral one as an outline. */
+.g-ttl .sp-tag.c-blue,.g-pt .sp-tag.c-blue{background:#2f6db5;color:#fff}
+.g-ttl .sp-tag.c-green,.g-pt .sp-tag.c-green{background:#216d3d;color:#fff}
+.g-ttl .sp-tag.c-orange,.g-pt .sp-tag.c-orange{background:#934900;color:#fff}
+.g-ttl .sp-tag.c-purple,.g-pt .sp-tag.c-purple{background:#7445a6;color:#fff}
+.g-ttl .sp-tag.c-gray,.g-pt .sp-tag.c-gray{background:#fff;color:#4a5663;box-shadow:inset 0 0 0 1px #9aa5b1}
+.sp-hint{margin-left:6px;font:italic 11.5px/1.5 system-ui,sans-serif;color:#4f6275;white-space:nowrap}
+.g-ann{position:absolute;top:0;display:flex;align-items:center;height:100%;white-space:nowrap}
+.g-ann .sp-tag:first-child{margin-left:0}
+.g-hint{margin:0 0 8px;padding:4px 10px;border-left:3px solid #8aa4c0;background:#f3f6fa;font:12.5px/1.5 system-ui,sans-serif;color:#2f4357;width:fit-content;max-width:100%}
+.sp-tag.c-gray{background:#e6e9ed;color:#3d4852}
+.sp-tag.c-blue{background:#dbe8fb;color:#1d4f91}
+.sp-tag.c-green{background:#d9f0e0;color:#1d6b38}
+.sp-tag.c-orange{background:#fde5cc;color:#8a4a0b}
+.sp-tag.c-purple{background:#ece1f7;color:#5b2d8a}
+.sp-legend{display:grid;gap:3px;margin-bottom:8px;color:#3d4852}
+.sp-legend span{display:flex;align-items:baseline;gap:6px}
+.sp-legend .sp-tag{margin:0}
+.sp-gh:focus-visible{outline:2px solid #2f6db5;outline-offset:2px}
+.sp-gn{margin:0 0 1px;font-size:12px;font-weight:700;color:#24507f}
 .sp-scr.cur{background:#dce8f5;font-weight:700}
 .sp-scr .k{font:11px/1.7 Consolas,monospace;background:#e4ecf5;color:#24507f;border-radius:4px;padding:0 6px;font-weight:400}
 .sp-scr:focus-visible,.sp-tools input:focus-visible{outline:2px solid #2f6db5;outline-offset:2px}
-.sp-now{padding:12px 18px 14px;flex:1}
+.sp-now{padding:12px 18px 14px;flex:1 1 0;min-height:0;overflow:auto}
 .sp-desc h3{font-size:17px;margin:0 0 2px}
 .sp-sub{margin:0 0 8px;font-size:12px;color:#66737f}
 .sp-desc p{margin:0 0 8px;font-size:13.5px}
@@ -720,6 +922,12 @@ button{font:inherit}
 .sp-toast{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:rgba(25,35,45,.92);color:#fff;padding:7px 15px;border-radius:999px;font-size:13px;z-index:9;max-width:90%}
 .sp-nonums .g-mk{display:none}
 .sk-footer{margin:0;background:#fff}
+.sp-roster~.sk-footer{display:flex;align-items:center;flex-wrap:wrap;gap:0 22px;padding-block:5px}
+.sp-roster+.sp-wrap .sp-toc{max-height:40vh}
+.sp-roster+.sp-wrap .sp-gh{gap:4px;padding:3px 4px}
+.sp-roster+.sp-wrap .sp-gh .sp-tag{margin-left:0}
+.sp-roster+.sp-wrap .sp-scr,.sp-roster+.sp-wrap .sp-notes li{padding-block:3px}
+.sp-roster+.sp-wrap .sp-keys{padding-block:7px}
 /* ---- SAP GUI (Blue Crystal, default blue) */
 .g-win{--gf:"Malgun Gothic","맑은 고딕",Tahoma,Arial,sans-serif;flex:1;min-width:0;display:flex;flex-direction:column;background:#e9f0f7;border:1px solid #7f9bbb;box-shadow:0 2px 14px rgba(20,40,70,.25);font:12.5px/1.4 var(--gf);color:#151515;overflow:hidden}
 .g-i{width:16px;height:16px;flex:none;vertical-align:middle}
@@ -759,6 +967,9 @@ button{font:inherit}
 .g-mb{position:absolute;top:1px;display:inline-grid;place-items:center;width:22px;height:20px;background:linear-gradient(#fbf3d4,#f1dc8a);border:1px solid #b8901d;border-radius:2px}
 .g-opts{position:absolute;top:2px;display:flex;gap:26px}
 .g-opt{display:inline-flex;align-items:center;gap:6px;height:20px;white-space:nowrap}
+.g-opt.muted{color:#697989}
+.g-opt.muted .g-rb{opacity:.45}
+.g-opt.muted .sp-hint{color:#26496c;font-style:normal;font-weight:600}
 .g-row>.g-opt{position:absolute;left:0;top:1px}
 .g-rb{width:13px;height:13px;border-radius:50%;background:#fff;border:1px solid #5d7ea3;display:inline-block;position:relative}
 .g-rb.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#1f4f86}
@@ -779,6 +990,11 @@ button{font:inherit}
 .g-grid th{position:relative;height:20px;padding:1px 6px;background:linear-gradient(#f3f7fb,#dde7f1);border:1px solid #b9cadb;font-weight:400;text-align:left;white-space:nowrap;color:#152a40}
 .g-grid th.n{text-align:right}
 .g-grid td{height:19px;padding:0 6px;border:1px solid #d3dee9;white-space:nowrap;background:#fff}
+.pin-last :is(th,td):last-child{position:sticky;right:0;z-index:1;box-shadow:-2px 0 #9cbbd7}
+.pin-last td:last-child{white-space:normal;min-width:164px;max-width:240px;padding:2px 4px}
+.pin-last td.m:has(.sp-hint){text-align:left}
+.pin-last .sp-hint{font-style:normal;margin-left:4px}
+@media(max-width:1490px){.pin-last :is(th,td):not(:last-child){padding-inline:2px}}
 .g-grid tr.z td{background:#f2f7fc}
 .g-grid td.k{background:#cfe0f2}
 .g-grid tr.z td.k{background:#c4d8ee}
@@ -817,7 +1033,8 @@ button{font:inherit}
 @media (max-width:980px){
   body{height:auto}
   .sp-wrap{grid-template-columns:minmax(0,1fr)}
-  .sp-panel{border-right:0;border-bottom:1px solid #d6dde4}
+  .sp-panel{border-right:0;border-bottom:1px solid #d6dde4;overflow:visible}
+  .sp-now{overflow:visible}
   .sp-stage{min-height:620px}
 }
 @media print{.sp-stage{background:#fff}.g-win{box-shadow:none}}
@@ -832,8 +1049,11 @@ function paint(){
  wins.forEach(w=>{w.hidden=w.dataset.id!==cur;w.classList.toggle('under',!!pop);});
  veils.forEach(v=>{v.hidden=v.dataset.id!==pop;});
  const on=pop||cur;
- $$('.sp-scr').forEach(b=>b.classList.toggle('cur',b.dataset.go===on));
+ $$('.sp-grp').forEach(g=>{const o=!!g.querySelector('.sp-scr[data-go="'+on+'"]');g.classList.toggle('open',o);g.firstElementChild.setAttribute('aria-expanded',String(o));});
+ $$('.sp-scr').forEach(b=>{const c=b.dataset.go===on;b.classList.toggle('cur',c);if(c){const t=b.closest('.sp-toc');if(b.offsetTop<t.scrollTop||b.offsetTop+b.offsetHeight>t.scrollTop+t.clientHeight)t.scrollTop=b.offsetTop-t.clientHeight/3;}});
  $$('.sp-desc').forEach(d=>{d.hidden=d.dataset.for!==on;});
+ const gs=$('.sp-scr[data-go="'+on+'"]'),gh=gs&&gs.closest('.sp-grp'),key=gh?gh.firstElementChild.dataset.go:on;
+ $$('.sp-ri[data-hl]').forEach(r=>r.classList.toggle('on',r.dataset.hl===key));
 }
 function go(id,jump){
  if(!id)return;
@@ -885,26 +1105,28 @@ export function renderScreensHtml({ file, lang = 'en', draft = false, now = new 
   const code = normalizeLang(lang);
   const t = UI[code];
   const parts = doc.screens.map((s, i) => (s.kind === 'popup' ? popupHtml(s, i, doc, t) : windowHtml(s, i, doc, t)));
-  const toc = doc.screens.map((s, i) => `<button type="button" class="sp-scr${i ? '' : ' cur'}" data-go="${h(s.id)}" data-jump>`
-    + `<span class="k">${h(t.kinds[s.kind])}</span><span>${i + 1}. ${h(s.name)}</span></button>`).join('');
-  const panels = doc.screens.map((s, i) => panelHtml(s, i, parts[i].notes, t)).join('');
+  const toc = tocHtml(doc, t);
+  const panels = doc.screens.map((s, i) => panelHtml(doc, s, i, parts[i].notes, t)).join('');
   // The page is meant to be mailed: show only the file name, never a folder path.
   const srcName = doc.source ? doc.source.split(/[\\/]/).filter(Boolean).pop() ?? '' : '';
   const sub = [doc.title, doc.tcode ? `T-code ${doc.tcode}` : '', srcName ? t.basis(srcName) : ''].filter(Boolean).join(' · ');
   const bodyHtml = `${symbolSheet()}`
-    + `<header class="sp-bar"><div class="sp-brand"><b>${h(doc.program)} ${h(t.preview)}</b><span>${h(sub)}</span></div>`
+    + `<header class="sp-bar${doc.edition ? ` ed-${doc.edition.color}` : ''}"><div class="sp-brand">`
+    + (doc.edition ? `<span class="sp-ed c-${doc.edition.color}">${h(doc.edition.text)}</span>` : `<b>${h(doc.program)} ${h(t.preview)}</b>`)
+    + `<span>${h(sub)}</span></div>`
     + `<div class="sp-tools">${draft ? `<span class="sp-draft" role="note">${h(t.draft)}</span>` : ''}`
     + `<label><input type="checkbox" id="spNums" checked> ${h(t.nums)}</label></div></header>`
+    + rosterHtml(doc, t)
     + '<main class="sp-wrap"><aside class="sp-panel">'
     + `<nav class="sp-toc" aria-label="${h(t.screens)}"><h2>${h(t.screens)}</h2>${toc}</nav>`
     + `<section class="sp-now" aria-live="polite">${panels}</section>`
-    + `<div class="sp-keys">${h(t.keys)}<br>${h(t.approx)}</div></aside>`
+    + `<div class="sp-keys">${legendHtml(doc)}${h(t.keys)}<br>${h(t.approx)}</div></aside>`
     + `<section class="sp-stage">${parts.filter((p, i) => doc.screens[i].kind !== 'popup').map((p) => p.html).join('')}`
     + `${parts.filter((p, i) => doc.screens[i].kind === 'popup').map((p) => p.html).join('')}`
     + '<div class="sp-toast" role="status" hidden></div></section></main>';
   return renderPage({
     lang: code,
-    title: `${doc.program} — ${t.preview}`,
+    title: doc.edition ? `${doc.edition.text} · ${doc.title} · ${doc.program}` : `${doc.program} — ${t.preview}`,
     css: CSS,
     bodyHtml,
     script: SCRIPT,
