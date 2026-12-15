@@ -19,7 +19,7 @@
 //      next를 가리킨다 · 값 없는 필수 칸에 필수 표시 · 가로 라디오는 한 줄
 //   ⑷ ALV: 머리글 수 = 열 수(+ 줄 선택 칸) · 본문 줄 수 = rows · 합계 줄 · 아이콘 칸은 LED 기호 ·
 //      `does` 열은 클릭 문구(data-say) · 열쇠 열 색
-//   ⑸ 안전: 정의 속 문자열은 **모든 칸에서** 이스케이프(표지를 문자열 칸 전부에 넣어 잰다) · 스크립트는 하나이고
+//   ⑸ 안전: 정의 속 문자열은 **모든 칸에서** 이스케이프(표지를 문자열 칸 전부에 넣어 잰다 — 묶음 · 시작 화면 · 머리글 자리는 ⑿) · 스크립트는 하나이고
 //      CSP 해시와 일치 · 외부 참조 0 · source는 파일 이름만 · 창 · 팝업 틀에 클릭 표지 없음(있으면 틀 안의
 //      아무 클릭이나 그 동작이 된다 — 독립 리뷰가 잡은 결함)
 //      (src 속성 0 · href는 문서 안 기호 `#i-` · 화면 주소 · `#home`만)
@@ -37,7 +37,10 @@
 //      roster는 시작 화면의 구역 · 상태별 칩 · go 링크 · 머리글의 상태와 조건
 //   ⑾ 여러 문서 묶음(bundle): 주소에 문서 번호 · 방식(edition)마다 열 하나 · 같은 방식은 한 열에 문서 제목 ·
 //      질문 · 요약 줄 · 설명 번호 키가 문서 사이에 겹치지 않는다 · 상대 경로 · 묶음 형식 거부(경로 포함) ·
-//      시작 화면이 있는 페이지의 id "home" 화면은 번호 붙은 주소
+//      시작 화면이 있는 페이지의 id "home" 화면은 번호 붙은 주소 · 묶음이 읽는 문서를 출력 경로로 주면 거부
+//   ⑿ 도달성 · 참조: 시작 화면(없으면 첫 창)에서 링크 · 탭 · 단추를 따라 모든 화면에 닿는다(roster가 열지 않는
+//      프로그램은 「그 밖의 화면」 줄로) · 화면을 가리키는 참조는 전부 실재 · 머리글 상태는 첫 화면을 여는 항목이
+//      정한다 · 묶음 · 방식 · roster · group · 화면 이름까지 모든 문자열 칸에 표지를 넣은 묶음 페이지의 이스케이프
 //
 // exit 0 전부 통과 / 1 실패
 import fs from 'node:fs';
@@ -419,6 +422,7 @@ const writeIn = (name, doc) => { const p = path.join(BUNDLE_DIR, name); fs.write
 const docA = clone(); docA.edition = { text: 'A 방식', color: 'green' }; docA.title = '문서 A';
 docA.roster = [{ label: '쓰는 화면', items: [{ text: '목록', state: 'use', go: 'list' }] }];
 const docB = clone(); docB.edition = { text: 'B 방식', color: 'blue' }; docB.title = '문서 B';
+docB.screens[0].blocks[1].items[6].to = 'list'; // 블록 안 단추의 이동도 문서 번호를 따라야 한다
 writeIn('docs/a.json', docA);
 writeIn('docs/b.json', docB);
 const bundleFile = writeIn('manual.json', { title: '묶음 ' + NASTY, question: '어느 방식인가요?', summary: { 'A 방식': '요약 ' + NASTY }, documents: ['docs/a.json', 'docs/b.json'] });
@@ -464,7 +468,7 @@ const bundleNeg = [
   ['요약의 방식이 어느 문서에도 없음', { title: 'x', summary: { 'Z 방식': 'z' }, documents: ['docs/a.json'] }, /\(bundle\)\.summary: "Z 방식" is not the edition of any document/],
   ['요약 형식', { title: 'x', summary: ['a'], documents: ['docs/a.json'] }, /"summary" must map an edition text/],
   ['문서 안의 오류는 문서 경로와 함께', { title: 'x', documents: ['docs/a.json', 'docs/bad.json'] }, /documents\[1\] \(docs\/bad\.json\): screens\[0\]\.next: names a screen that is not defined/],
-  ['없는 문서 파일', { title: 'x', documents: ['docs/none.json'] }, /cannot read .*none\.json/],
+  ['없는 문서 파일 — 경로 붙은 오류', { title: 'x', documents: ['docs/none.json'] }, /documents\[0\] \(docs\/none\.json\): cannot read .*none\.json/],
 ];
 writeIn('docs/bad.json', (() => { const d = clone(); d.screens[0].next = 'nope'; return d; })());
 for (const [label, doc, re] of bundleNeg) {
@@ -476,6 +480,108 @@ r = run([bundleFile, path.join(TMP, 'bundle-out.html'), '--lang', 'ko']);
 check('CLI: 묶음 입력 → WROTE · exit 0', r.code === 0 && r.out.trim() === `WROTE ${path.join(TMP, 'bundle-out.html')}`, JSON.stringify(r));
 r = run([writeIn('neg.json', { title: 'x', documents: ['docs/bad.json'] }), path.join(TMP, 'never2.html')]);
 check('CLI: 잘못된 묶음 → exit 1 · 출력 없음', r.code === 1 && r.err.includes('documents[0]') && !fs.existsSync(path.join(TMP, 'never2.html')));
+
+// ⑿ 도달성 · 참조 · 새 출력 자리의 이스케이프
+console.log('⑿ 도달성 · 참조 · 이스케이프(묶음 전체)');
+/** 시작 화면(없으면 첫 창)에서 링크 · 탭 · 단추 · 위로 · 팝업 아래 창을 따라가 닿지 못한 화면들. */
+function unreachable(page) {
+  const body = page.slice(0, page.indexOf('<script>'));
+  const els = [...body.matchAll(/<div class="g-(?:win|veil)" data-id="([^"]+)" data-g="([^"]+)"([^>]*)>/g)]
+    .map((m) => ({ key: m[1], g: m[2], attrs: m[3], at: m.index }));
+  const toast = body.indexOf('<div class="sp-toast"');
+  const sliceOf = (e) => body.slice(e.at, els.map((x) => x.at).filter((x) => x > e.at).sort((a, b) => a - b)[0] ?? toast);
+  const headOf = (g) => { const m = body.match(new RegExp(`<div class="sp-head[^"]*" data-g="${g}"[^]*?</nav>`)); return m ? m[0] : ''; };
+  const targets = (text) => [...text.matchAll(/(?:data-(?:go|up|over)="([^"]+)")|(?:href="#([^"]+)")/g)].map((m) => m[1] ?? m[2]).filter((k) => k !== 'home');
+  const home = body.includes('id="sp-home"') ? body.slice(body.indexOf('id="sp-home"'), body.indexOf('<div class="sp-pv"')) : '';
+  const queue = home ? targets(home) : [els[0].key];
+  const seen = new Set();
+  while (queue.length) {
+    const k = queue.shift();
+    const e = els.find((x) => x.key === k);
+    if (!e || seen.has(k)) continue;
+    seen.add(k);
+    queue.push(...targets(e.attrs), ...targets(sliceOf(e)), ...targets(headOf(e.g)));
+  }
+  return els.map((e) => e.key).filter((k) => !seen.has(k));
+}
+/** 화면을 가리키는 모든 참조(이동 · 위로 · 아래 창 · 설명 · 탭 · 링크) 가운데 없는 화면을 가리키는 것. */
+function dangling(page) {
+  const body = page.slice(0, page.indexOf('<script>'));
+  const ids = new Set([...body.matchAll(/class="g-(?:win|veil)" data-id="([^"]+)"/g)].map((m) => m[1]));
+  return [...body.matchAll(/(?:data-(?:go|up|over|for|k)="([^"]+)")|(?:href="#([^"]+)")/g)].map((m) => m[1] ?? m[2])
+    .filter((r) => !ids.has(r) && r !== 'home' && !r.startsWith('i-'));
+}
+const pages = { 기본: html, 묶음group: gHtml, 섞음: mHtml, 표지: tHtml, roster: roHtml, 묶음입력: bHtml, 같은방식: sHtml, home충돌: hHtml };
+for (const [name, page] of Object.entries(pages)) {
+  const lost = unreachable(page);
+  const bad = dangling(page);
+  check(`${name}: 모든 화면에 닿는다 · 없는 화면을 가리키는 참조 0`, !lost.length && !bad.length, `닿지 못함 ${lost} · 끊긴 참조 ${bad}`);
+}
+check('묶음 페이지: 설명 칸 = 화면 수(6) · 모두 번호 붙은 주소', count(bHtml, /<div class="sp-desc[^"]*" data-for="[12]-/g) === 6);
+check('묶음 페이지: 외부 참조 0 — href는 #i- · 화면 주소 · #home뿐', !/\ssrc=/.test(bHtml)
+  && [...bHtml.matchAll(/href="([^"]*)"/g)].every((m) => m[1].startsWith('#')));
+
+const noGo = clone();
+noGo.roster = [{ label: '쓰는 화면', items: [{ text: '목록', state: 'use' }] }];
+const noGoHtml = renderScreensHtml({ file: writeDef('nogo.json', noGo), lang: 'ko', now: NOW });
+check('roster 항목에 go가 없어도 프로그램은 「그 밖의 화면」 줄로 닿는다', !unreachable(noGoHtml).length
+  && noGoHtml.includes('<div class="sp-lab">그 밖의 화면</div>') && noGoHtml.includes('<a class="sp-pg st-use" href="#sel"><b>시험 리포트</b>'));
+const half = clone();
+half.screens[0].group = 'G1'; half.screens[1].group = 'G1'; half.screens[2].group = 'G2';
+half.roster = [{ label: '쓰는 화면', items: [{ text: 'G1', state: 'use', go: 'sel' }] }];
+const halfHtml = renderScreensHtml({ file: writeDef('half.json', half), lang: 'ko', now: NOW });
+check('roster가 한 프로그램만 열면 나머지가 「그 밖의 화면」에 · 이미 열린 프로그램은 다시 싣지 않는다', !unreachable(halfHtml).length
+  && halfHtml.includes('<a class="sp-pg st-use" href="#confirm"><b>G2</b>')
+  && count(halfHtml.slice(halfHtml.indexOf('id="sp-home"'), halfHtml.indexOf('<div class="sp-pv"')), /href="#sel"/g) === 1);
+check('roster가 모든 프로그램을 열면 「그 밖의 화면」 줄이 없다', !roHtml.includes('그 밖의 화면'));
+const pref = clone();
+pref.roster = [{ label: 'A', items: [{ text: '팝업', state: 'opt', go: 'confirm' }, { text: '둘째 창', state: 'opt', go: 'list' }, { text: '첫 화면', state: 'use', go: 'sel' }] }];
+check('머리글 상태는 첫 화면을 여는 항목이 정한다(roster 순서와 무관)', (() => {
+  const p = renderScreensHtml({ file: writeDef('pref.json', pref), lang: 'ko', now: NOW });
+  return p.includes('<span class="sp-st st-use">기본 사용</span>') && !p.includes('<span class="sp-st st-opt">');
+})());
+
+// 문자열 칸 전부에 표지를 넣은 문서 셋(방식 둘 · 같은 방식 둘)을 묶는다 — 묶음 · 방식 · roster · group · 화면 이름까지.
+const FIXED = ['id', 'kind', 'next', 'back', 'over', 'to', 'type', 'icon', 'key', 'name', 'color', 'state', 'go'];
+const hostileDoc = (ed) => {
+  const d = clone();
+  d.screens[1].grid.rows[1] = ['red', 1, '1800000011', '2,000', false];
+  d.edition = { text: ed, color: 'green' };
+  d.tags = [{ text: '공통', color: 'gray', about: '설명' }];
+  d.screens.forEach((x, i) => { x.group = i < 2 ? 'G1' : 'G2'; x.tag = '공통'; });
+  d.roster = [{ label: '구역', items: [{ text: '항목', sub: '조건', state: 'opt', go: 'sel' }, { text: '밖', state: 'ext' }] }];
+  d.screens[0].blocks[1].items[6].to = 'list';
+  const walk = (node, key) => {
+    if (Array.isArray(node)) return node.map((v) => walk(v, key));
+    if (node && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, walk(v, k)]));
+    return typeof node === 'string' && !FIXED.includes(key) && !['green', 'red', 'yellow', 'gray', 'X', 'S', 'W', 'E', 'I'].includes(node) ? `${node}${MARK}` : node;
+  };
+  const out = walk(d);
+  out.screens.forEach((x) => { x.name = `${x.name}${MARK}`; });
+  return out;
+};
+writeIn('docs/h1.json', hostileDoc('E1'));
+writeIn('docs/h2.json', hostileDoc('E1'));
+writeIn('docs/h3.json', hostileDoc('E2'));
+const hb = renderScreensHtml({
+  file: writeIn('hostile-bundle.json', { title: `T${MARK}`, question: `Q${MARK}`, summary: { [`E1${MARK}`]: `S${MARK}` }, documents: ['docs/h1.json', 'docs/h2.json', 'docs/h3.json'] }),
+  lang: 'ko', now: NOW,
+});
+check('묶음 · 방식 · roster · group · 화면 이름의 표지가 날것으로 남지 않는다', !hb.includes('<x-hostile') && !/="[^"]*<x-hostile/.test(hb)
+  && !hb.includes('a="1">\'&amp;'), String(hb.split('<x-hostile').length - 1));
+const escMark = esc(MARK);
+const at = (re) => re.test(hb);
+check('   └ 새 자리마다 이스케이프된 표지가 실제로 있다(질문 · 방식 · 요약 · 문서 제목 · 구역 · 칩 · h1 · 탭 · data-ed · data-t · 제목)',
+  [`<h1>Q${escMark}</h1>`, `<h2>E1${escMark}</h2>`, `<p>S${escMark}</p>`, `<h3>시험 리포트${escMark}</h3>`, `<div class="sp-lab">구역${escMark}</div>`,
+    `<b>항목${escMark}</b>`, `<h1>G1${escMark}</h1>`, `data-n="선택 화면${escMark}"`, `<b>01</b>선택 화면${escMark}</a>`, `data-ed="E2${escMark}"`,
+    `data-t="G2${escMark}"`, `<title>T${escMark}</title>`, `<span class="sp-ed">E1${escMark}</span>`, `<span class="sp-cond">조건${escMark}</span>`]
+    .every((x) => hb.includes(x)) && at(/<span class="sp-tag c-gray"[^>]*>공통/));
+check('   └ 묶음 전체에서 닿지 못한 화면 · 끊긴 참조 0', !unreachable(hb).length && !dangling(hb).length);
+
+const victim = writeIn('docs/victim.json', docA);
+r = run([writeIn('victim-bundle.json', { title: 'x', documents: ['docs/victim.json'] }), victim]);
+check('CLI: 묶음이 읽는 문서를 출력 경로로 주면 거부 · 원본은 바이트 그대로', r.code === 1 && r.err.includes('is the output path')
+  && fs.readFileSync(victim, 'utf8') === JSON.stringify(docA), JSON.stringify(r));
 
 // ⑺ 결정성
 console.log('⑺ 결정성');

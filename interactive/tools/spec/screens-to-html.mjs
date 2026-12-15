@@ -72,6 +72,7 @@ const UI = {
     basis: (src) => `설계서 ${src} 기준`,
     draft: '초안 — 설계 승인 전',
     all: '전체 프로그램',
+    more: '그 밖의 화면',
     pick: '프로그램을 누르면 그 화면이 열립니다.',
     tabs: '이 프로그램의 화면',
     guide: '기능 안내',
@@ -99,6 +100,7 @@ const UI = {
     basis: (src) => `from design document ${src}`,
     draft: 'Draft — design not yet approved',
     all: 'All programs',
+    more: 'Other screens',
     pick: 'Pick a program to open its screens.',
     tabs: 'Screens of this program',
     guide: 'On this screen',
@@ -126,6 +128,7 @@ const UI = {
     basis: (src) => `設計書 ${src} に基づく`,
     draft: '下書き — 設計承認前',
     all: '全プログラム',
+    more: 'その他の画面',
     pick: 'プログラムを押すと画面が開きます。',
     tabs: 'このプログラムの画面',
     guide: '機能案内',
@@ -504,7 +507,7 @@ export function validateScreens(doc) {
     needStr(s, 'name', p);
     for (const k of ['group', 'title', 'about']) optStr(s, k, p);
     checkMark(s, p);
-    // One program's screens sit together, so the screen list can draw them as one branch.
+    // One program's screens sit together, so they form one program view with its own tabs.
     if (s.group !== undefined && s.group !== doc.screens[i - 1]?.group && groupAt.has(s.group)) {
       fail(p, `screens of group "${s.group}" must be next to each other (also screens[${groupAt.get(s.group)}])`);
     }
@@ -870,6 +873,7 @@ function rosterChip(it, key) {
 /**
  * The start page. One column per edition (one column when there is none), each listing
  * what its documents cover: the roster's sections as rows, or else the document's programs.
+ * A program no roster item opens is listed after the roster, so every screen stays reachable.
  * The question that tells a reader which column is theirs comes from the bundle.
  */
 function homeHtml(bundle, docs, programs, t, keyFns) {
@@ -885,13 +889,17 @@ function homeHtml(bundle, docs, programs, t, keyFns) {
     const hero = lead.edition ? `<div class="sp-hero"><h2>${h(ed)}</h2>${summary ? `<p>${h(summary)}</p>` : ''}</div>` : '';
     const body = ds.map((d) => {
       const { doc } = docs[d];
+      const opened = new Set((doc.roster ?? []).flatMap((sec) => sec.items).map((it) => it.go).filter(Boolean));
+      const rest = programs.filter((p) => p.d === d && !p.list.some((r) => opened.has(r.s.id)));
+      const links = rest.map((p) => {
+        const r = p.list[0];
+        return `<span class="sp-it"><a class="sp-pg st-use" href="#${h(r.key)}"><b>${h(p.name)}</b><i aria-hidden="true">›</i></a>${r.s.tag ? tagChip(doc, r.s.tag) : ''}</span>`;
+      }).join('');
       const rows = doc.roster
         ? doc.roster.map((sec) => `<div class="sp-line"><div class="sp-lab">${h(sec.label)}</div>`
           + `<div class="sp-ent">${sec.items.map((it) => rosterChip(it, keyFns[d])).join('')}</div></div>`).join('')
-        : `<div class="sp-line sp-plain"><div class="sp-ent">${programs.filter((p) => p.d === d).map((p) => {
-          const r = p.list[0];
-          return `<span class="sp-it"><a class="sp-pg st-use" href="#${h(r.key)}"><b>${h(p.name)}</b><i aria-hidden="true">›</i></a>${r.s.tag ? tagChip(doc, r.s.tag) : ''}</span>`;
-        }).join('')}</div></div>`;
+          + (links ? `<div class="sp-line"><div class="sp-lab">${h(t.more)}</div><div class="sp-ent">${links}</div></div>` : '')
+        : `<div class="sp-line sp-plain"><div class="sp-ent">${links}</div></div>`;
       return `${ds.length > 1 ? `<h3>${h(doc.title)}</h3>` : ''}<div class="sp-lines">${rows}</div>`;
     }).join('');
     return `<section class="sp-board${lead.edition ? ` ed-${lead.edition.color}` : ''}">${hero}${body}</section>`;
@@ -1228,7 +1236,7 @@ export function validateBundle(bundle) {
   }
 }
 
-function loadInput(file) {
+function loadInput(file, output) {
   const top = readJson(file);
   if (!(isObj(top) && Object.hasOwn(top, 'documents') && !Object.hasOwn(top, 'screens'))) {
     validateScreens(top);
@@ -1237,8 +1245,11 @@ function loadInput(file) {
   validateBundle(top);
   const docs = top.documents.map((rel, i) => {
     const path = resolve(dirname(file), rel);
-    const doc = readJson(path);
+    // Writing the page over one of the definitions it reads would lose that definition.
+    if (output !== undefined && path === resolve(output)) fail(`documents[${i}] (${rel})`, 'is the output path — write the page somewhere else');
+    let doc;
     try {
+      doc = readJson(path);
       validateScreens(doc);
     } catch (error) {
       throw new Error(`documents[${i}] (${rel}): ${error.message}`);
@@ -1260,8 +1271,8 @@ function loadInput(file) {
 // =============================================================
 
 /** Read, validate and render. Throws on unreadable or invalid input. */
-export function renderScreensHtml({ file, lang = 'en', draft = false, now = new Date() }) {
-  const { bundle, docs } = loadInput(file);
+export function renderScreensHtml({ file, output, lang = 'en', draft = false, now = new Date() }) {
+  const { bundle, docs } = loadInput(file, output);
   const code = normalizeLang(lang);
   const t = UI[code];
   const progCount = docs.reduce((n, { doc }) => n + new Set(doc.screens.map((s) => s.group)).size, 0);
@@ -1293,8 +1304,11 @@ export function renderScreensHtml({ file, lang = 'en', draft = false, now = new 
 
   // The roster item that opens a program supplies its state and condition in the heading.
   const itemOf = (prog) => {
-    const ids = new Set(prog.list.map((r) => r.s.id));
-    return (prog.doc.roster ?? []).flatMap((sec) => sec.items).find((it) => it.go && ids.has(it.go));
+    const items = (prog.doc.roster ?? []).flatMap((sec) => sec.items).filter((it) => it.go);
+    const windows = new Set(prog.list.filter((r) => r.s.kind !== 'popup').map((r) => r.s.id));
+    const all = new Set(prog.list.map((r) => r.s.id));
+    // The item that opens the program's first screen speaks for it; then one opening any of its windows.
+    return items.find((it) => it.go === prog.list[0].s.id) ?? items.find((it) => windows.has(it.go)) ?? items.find((it) => all.has(it.go));
   };
   const rows = programs.flatMap((p) => p.list);
   const heads = programs.map((p, i) => headHtml(p, i, t, itemOf(p), Boolean(bundle))).join('');
@@ -1351,6 +1365,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     usage: USAGE,
     argv: process.argv.slice(2),
     accepts: ['draft'],
-    render: (args) => renderScreensHtml({ file: args.input, lang: args.lang, draft: args.draft }),
+    render: (args) => renderScreensHtml({ file: args.input, output: args.output, lang: args.lang, draft: args.draft }),
   });
 }

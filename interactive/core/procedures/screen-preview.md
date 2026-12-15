@@ -187,7 +187,10 @@ write a bundle next to them and render the bundle instead:
 The start page sets each edition side by side; a screen's address carries its
 document number, so ids only need to be unique inside one document. Which
 question splits the variants and which documents go together comes from the
-user, never from reading the labels.
+user, never from reading the labels. Write the bundle where the user says, or
+next to the first definition it lists, as `{NAME}-screens-bundle.json`; its page
+goes beside it with the same name ending in `.html` — never over one of the
+definitions (the renderer refuses that).
 
 ## Step 4 — Render and open
 
@@ -196,7 +199,9 @@ node PLUGIN_ROOT/tools/spec/screens-to-html.mjs .sapkit/program/{PROG}/{PROG}-sc
      .sapkit/program/{PROG}/{PROG}-screens.html --lang <conversation language> [--draft] --open
 ```
 
-A bundle renders the same way, with its path in place of the JSON's.
+A bundle renders the same way, with its path in place of the JSON's; its page
+is final only when every design document behind its definitions passes the
+test below, otherwise add `--draft`.
 
 - **Draft or final** — the same test as the design document's HTML copy: if
   `approval.json` exists and its `spec_sha256` matches the current `spec.md`,
@@ -222,7 +227,8 @@ If `{PROG}-screens.html` exists next to `spec.md`, it follows the document:
 every time `spec.md` is rewritten (a change request, the approval appended, a
 later change), update `{PROG}-screens.json` to match and render again under the
 draft-or-final test, then say in one line that the preview was updated too —
-without reopening it. At approval, render only after `approval.json` is written,
+without reopening it. A bundle that lists that definition is rendered again
+with it. At approval, render only after `approval.json` is written,
 so the test sees the approval. The file's existence is the only signal; nothing
 is recorded for it in `state.json`.
 
@@ -237,3 +243,5 @@ ordinary change request to the document.
   intermediate drawn from `spec.md`; never hashed, never a gate input)
 - `.sapkit/program/{PROG}/{PROG}-screens.html` — the screen preview, one
   offline file that can be sent by mail or chat
+- `{NAME}-screens-bundle.json` and `{NAME}-screens-bundle.html` — only when the
+  user asked for several definitions in one page
