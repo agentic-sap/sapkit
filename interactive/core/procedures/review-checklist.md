@@ -103,7 +103,7 @@ Apply it before counting findings:
 
 | § | Item | Bucket | Context kit (load only when checking) | Applies to |
 |---|------|--------|----------------------------------------|------------|
-| 1 | ALV display rules + screen/GUI population | B1 — ALV + UI | [alv-rules.md](../knowledge/abap/conventions/alv-rules.md), [ok-code-pattern.md](../knowledge/abap/conventions/ok-code-pattern.md) | programs with ALV output / custom screens |
+| 1 | ALV display rules + screen/GUI population | B1 — ALV + UI | [alv-rules.md](../knowledge/abap/conventions/alv-rules.md), [ok-code-pattern.md](../knowledge/abap/conventions/ok-code-pattern.md), [sap-gui-screen-ux.md](../knowledge/abap/conventions/sap-gui-screen-ux.md) | programs with ALV output / custom screens; the Screen UX line, any program with a screen (a selection screen alone included) |
 | 2 | Text element rule (I / S / R / H) | B1 — ALV + UI | [text-element-rule.md](../knowledge/abap/conventions/text-element-rule.md) | every user-visible literal |
 | 3 | Constant rule | B2 — Logic Hygiene | [constant-rule.md](../knowledge/abap/conventions/constant-rule.md) | every program with logic |
 | 4 | Procedural FORM naming | B3 — Structure + Naming | [procedural-form-naming.md](../knowledge/abap/conventions/procedural-form-naming.md) | Procedural mode only |
@@ -121,7 +121,7 @@ Buckets gather related items so a run can check them in coherent passes (B1 ALV+
 
 ## §1 — ALV Display Rules + Screen/GUI Population
 
-Context kit: [alv-rules.md](../knowledge/abap/conventions/alv-rules.md), [ok-code-pattern.md](../knowledge/abap/conventions/ok-code-pattern.md). Applies to: any program that displays a result set in ALV.
+Context kit: [alv-rules.md](../knowledge/abap/conventions/alv-rules.md), [ok-code-pattern.md](../knowledge/abap/conventions/ok-code-pattern.md), [sap-gui-screen-ux.md](../knowledge/abap/conventions/sap-gui-screen-ux.md). Applies to: any program that displays a result set in ALV; the **Screen UX** line below, to any program with a screen.
 
 - [ ] **Display mode** agrees with the spec: `CL_GUI_ALV_GRID` for full screens (custom screen + GUI status + Docking Container), `CL_SALV_TABLE` for popups
 - [ ] **Container** for a full ALV is `CL_GUI_DOCKING_CONTAINER` (NOT a custom container sitting in a Custom Control screen element)
@@ -129,6 +129,7 @@ Context kit: [alv-rules.md](../knowledge/abap/conventions/alv-rules.md), [ok-cod
 - [ ] **Screen flow logic populated**: for each screen created, call `GetScreen(program, screen_number)` and confirm `flow_logic` holds at least one `MODULE ... OUTPUT.` line AND one `MODULE ... INPUT.` line that does NOT start with `*` or `"`. A screen carrying only `* MODULE STATUS_0100.` / `* MODULE USER_COMMAND_0100.` as its flow logic is a MAJOR finding — the executor ran `CreateScreen` but skipped `UpdateScreen(flow_logic)`.
 - [ ] **GUI Status populated**: for each status created, call `GetGuiStatus(program, status_name)` and confirm it carries non-empty PFKEYS / menu / toolbar entries — not just a `STA` + `TIT` shell. An empty GUI status renders a blank toolbar at runtime (MAJOR).
 - [ ] **OK_CODE binding 3-step contract** — per [ok-code-pattern.md](../knowledge/abap/conventions/ok-code-pattern.md): (a) the TOP include declares `DATA: gv_okcode TYPE sy-ucomm.`; (b) the screen's `fields_to_containers[]` OKCODE entry carries `NAME=GV_OKCODE`; (c) the PAI `user_command_xxxx` FORM reads `gv_okcode`, copies it to a local, runs `CLEAR gv_okcode`, then CASE on the local. `CASE sy-ucomm.` inside a user-command FORM, or an OKCODE field carrying no NAME, is MAJOR.
+- [ ] **Screen UX** — per [sap-gui-screen-ux.md](../knowledge/abap/conventions/sap-gui-screen-ux.md) §1–§6, judged from the source. This line applies to **any program with a screen** — a selection screen alone included — not only to those with ALV output. **MAJOR** where the screen would show wrong figures or lose input: an amount column with no currency reference (§2.2), standard edit functions left on that the save logic does not know (§4.1), cells left open on rows the save ignores (§4.2), a button handler on an editable grid that does not begin with `check_changed_data( )` (§4.3), a hard-to-undo action with no confirmation, or one whose default answer is not "No" (§6.2). **MINOR** for the rest — an internal code or table name shown to the user (§1.1–§1.2), a heading left blank or doubled (§2.1), a list without a title or a key/value panel that keeps its toolbar (§3), a refresh without `is_stable` (§3.6). The screen check of §8 is the user's to do, not the reviewer's.
 
 ## §2 — Text Element Rule (I / S / R / H)
 
