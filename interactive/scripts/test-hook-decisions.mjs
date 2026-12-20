@@ -105,10 +105,33 @@ const FIX = {
   }),
   extend: project('bft-extend', {
     'config.json': cfg('minimal'),
-    'blocklist-extend.txt': '# 사용자 추가\nMARA\n',
+    'blocklist-extend.txt': '# 사용자 추가\nMARA\nZPAYEE_PII\n',
   }),
   // config.json 없음 → 기본값 strict. sap.env는 walk를 level 0에 고정하기 위한 state.
   noconfig: project('bft-noconfig', { 'sap.env': sapEnv('dev') }),
+
+  // 전부 조회 (D-184) — 셋업이 쓰는 sap.env 한 줄 `MCP_BLOCKLIST_PROFILE=off` · DEV/QA에서만.
+  openDev: project('open-dev', { 'sap.env': wideEnv('SAP_TIER=DEV', 'MCP_BLOCKLIST_PROFILE=off'), 'config.json': cfg('standard') }),
+  openPrd: project('open-prd', { 'sap.env': wideEnv('SAP_TIER=PRD', 'MCP_BLOCKLIST_PROFILE=off'), 'config.json': cfg('standard') }),
+  openDisagree: project('open-disagree', { 'sap.env': wideEnv('SAP_TIER=DEV', 'MCP_BLOCKLIST_PROFILE=off', 'MCP_BLOCKLIST_PROFILE=standard'), 'config.json': cfg('standard') }),
+  // 역순 — 서버의 「마지막이 이긴다」로 읽으면 off가 되므로, 훅이 그 규칙으로 바뀌면 여기서 갈린다.
+  openDisagreeRev: project('open-disagree-rev', { 'sap.env': wideEnv('SAP_TIER=DEV', 'MCP_BLOCKLIST_PROFILE=standard', 'MCP_BLOCKLIST_PROFILE=off'), 'config.json': cfg('standard') }),
+  openOddTier: project('open-odd-tier', { 'sap.env': wideEnv('SAP_TIER=SANDBOX', 'MCP_BLOCKLIST_PROFILE=off'), 'config.json': cfg('standard') }),
+  openNoTier: project('open-no-tier', { 'sap.env': wideEnv('MCP_BLOCKLIST_PROFILE=off'), 'config.json': cfg('standard') }),
+  // 서버는 `export ` (공백 하나)만 접두로 안다 — 탭이면 그 줄은 이 키가 아니다.
+  openExportTab: project('open-export-tab', { 'sap.env': wideEnv('SAP_TIER=DEV', 'export\tMCP_BLOCKLIST_PROFILE=off'), 'config.json': cfg('standard') }),
+  // 별칭 포인터인데 그 프로파일이 홈에 없음 → 로컬 sap.env(off · DEV)로 폴백하지 않는다.
+  openGhost: project('open-ghost', { 'active-profile.txt': 'ghostopen\n', 'sap.env': wideEnv('SAP_TIER=DEV', 'MCP_BLOCKLIST_PROFILE=off'), 'config.json': cfg('standard') }),
+  openExtend: project('open-extend', {
+    'sap.env': wideEnv('SAP_TIER=QA', 'export MCP_BLOCKLIST_PROFILE="off"'),
+    'blocklist-extend.txt': '# 사용자 추가\nZSECRET_*\n',
+  }),
+  // config.json의 `off` — tier가 DEV/QA일 때만. 그 밖에서는 strict로 떨어진다.
+  cfgOffDev: project('cfg-off-dev', { 'sap.env': sapEnv('dev'), 'config.json': cfg('off') }),
+  cfgOffPrd: project('cfg-off-prd', { 'sap.env': sapEnv('prd'), 'config.json': cfg('off') }),
+  cfgOffNoTier: project('cfg-off-notier', { 'config.json': cfg('off') }),
+  // 별칭 프로파일: 홈의 profiles/devopen/sap.env가 off · DEV (아래에서 홈에 만든다).
+  openAlias: project('open-alias', { 'active-profile.txt': 'devopen\n' }),
 
   // tier-readonly-guard — alias 포인터별
   dev: project('tier-dev', { 'active-profile.txt': 'dev\n' }),
@@ -154,6 +177,11 @@ for (const [alias, tier] of [['dev', 'dev'], ['qa', 'QA'], ['prd', 'prd'], ['wei
   const dir = mk(path.join(PROFILE_HOME, 'profiles', alias));
   fs.writeFileSync(path.join(dir, 'sap.env'), sapEnv(tier), 'utf8');
 }
+fs.writeFileSync(
+  path.join(mk(path.join(PROFILE_HOME, 'profiles', 'devopen')), 'sap.env'),
+  wideEnv('SAP_TIER=DEV', 'MCP_BLOCKLIST_PROFILE=off'),
+  'utf8',
+);
 
 // ── 실행 ────────────────────────────────────────────────────────────────────
 const T = (name) => `mcp__plugin_sapkit_sap__${name}`;
@@ -240,6 +268,43 @@ const CASES = [
   { hook: 'tables', name: 'custom 목록 와일드카드 (ZWILD_ABC) → deny', cwd: FIX.custom, tool: T('GetTableContents'), input: { table_name: 'ZWILD_ABC' }, expect: 'deny', includes: ['ZWILD_ABC'] },
   { hook: 'tables', name: 'extend 목록이 minimal에 얹힌다 (MARA) → deny', cwd: FIX.extend, tool: T('GetTableContents'), input: { table_name: 'MARA' }, expect: 'deny', includes: ['MARA', 'User Extended'] },
 
+  // ══ block-forbidden-tables — 고객 네임스페이스 (D-183) ══
+  // custom-patterns.md의 예시 설명 행(`Z*` / `Y*` with PII content)이 첫 토큰 규칙으로
+  // `^Z…$`에 컴파일되어 모든 Z 테이블이 모든 프로파일에서 ask였다. 그 행을 걷은 뒤의
+  // 기준: 이름만 Z/Y인 테이블은 내장 목록에 걸리지 않는다(strict = 내장 등급 전부).
+  // 개인정보 Z 테이블은 구체 패턴 행이나 extend 목록으로만 걸린다.
+  { hook: 'tables', name: 'Z 네임스페이스만으로는 걸리지 않는다 (ZFOO · standard) → allow', cwd: FIX.standard, tool: T('GetTableContents'), input: { table_name: 'ZFOO' }, expect: 'allow' },
+  { hook: 'tables', name: 'Z 네임스페이스 — 내장 등급 전부에서도 (ZFOO · strict) → allow', cwd: FIX.strict, tool: T('GetTableContents'), input: { table_name: 'ZFOO' }, expect: 'allow' },
+  { hook: 'tables', name: 'Y 네임스페이스 (YFOO · strict) → allow', cwd: FIX.strict, tool: T('GetTableContents'), input: { table_name: 'YFOO' }, expect: 'allow' },
+  { hook: 'tables', name: 'SQL 소문자 Z 테이블 (FROM zfoo_hdr · standard) → allow', cwd: FIX.standard, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT belnr, gjahr FROM zfoo_hdr UP TO 10 ROWS' }, expect: 'allow' },
+  { hook: 'tables', name: '구체 패턴 행은 그대로 (ZHR_X · standard) → ask', cwd: FIX.standard, tool: T('GetTableContents'), input: { table_name: 'ZHR_X' }, expect: 'ask', includes: ['ZHR_X', 'Customer-Specific PII Patterns'] },
+  // 파서는 와일드카드 칸의 첫 토큰만 등록한다. `ZHR_*, ZPA_*` 한 칸이던 시절 둘째 패턴은
+  // 포괄 행이 우연히 덮고 있었다 — 행을 나눈 뒤 셋째 칸까지 제 행으로 걸리는지 잰다.
+  { hook: 'tables', name: '한 칸 둘째 패턴이던 것 (ZPA_X · standard) → ask', cwd: FIX.standard, tool: T('GetTableContents'), input: { table_name: 'ZPA_X' }, expect: 'ask', includes: ['ZPA_X', 'Customer-Specific PII Patterns'] },
+  { hook: 'tables', name: '한 칸 둘째 패턴이던 것 (ZKNA_X · standard) → ask', cwd: FIX.standard, tool: T('GetTableContents'), input: { table_name: 'ZKNA_X' }, expect: 'ask', includes: ['ZKNA_X', 'Customer-Specific PII Patterns'] },
+  { hook: 'tables', name: '한 칸 둘째 패턴이던 것 (ZVEND_X · standard) → ask', cwd: FIX.standard, tool: T('GetTableContents'), input: { table_name: 'ZVEND_X' }, expect: 'ask', includes: ['ZVEND_X', 'Customer-Specific PII Patterns'] },
+  { hook: 'tables', name: '개인정보 Z 테이블은 extend 목록으로 막는다 (ZPAYEE_PII) → deny', cwd: FIX.extend, tool: T('GetTableContents'), input: { table_name: 'ZPAYEE_PII' }, expect: 'deny', includes: ['ZPAYEE_PII', 'User Extended'] },
+
+  // ══ block-forbidden-tables — 전부 조회 (D-184) ══
+  // 셋업의 「전부 바로 조회」가 쓰는 sap.env `MCP_BLOCKLIST_PROFILE=off`(서버가 읽는 그 줄)를
+  // 훅도 따른다 — 단 같은 sap.env의 SAP_TIER가 DEV/QA일 때만. extend 목록은 그래도 거부한다.
+  { hook: 'tables', name: '전부 조회 DEV: 인증 테이블도 통과 (USR02) → allow', cwd: FIX.openDev, tool: T('GetTableContents'), input: { table_name: 'USR02' }, expect: 'allow' },
+  { hook: 'tables', name: '전부 조회 DEV: SQL 업무 테이블 (FROM bkpf) → allow', cwd: FIX.openDev, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT bukrs, belnr FROM bkpf UP TO 5 ROWS' }, expect: 'allow' },
+  { hook: 'tables', name: '전부 조회 PRD: off 무시 — config standard 그대로 (BKPF) → ask', cwd: FIX.openPrd, tool: T('GetTableContents'), input: { table_name: 'BKPF' }, expect: 'ask', includes: ['BKPF', 'profile: standard'] },
+  { hook: 'tables', name: '전부 조회 PRD: off 무시 (USR02) → deny', cwd: FIX.openPrd, tool: T('GetTableContents'), input: { table_name: 'USR02' }, expect: 'deny', includes: ['USR02', 'profile: standard'] },
+  { hook: 'tables', name: '전부 조회 줄이 서로 다르면 못 읽은 것 (USR02) → deny', cwd: FIX.openDisagree, tool: T('GetTableContents'), input: { table_name: 'USR02' }, expect: 'deny', includes: ['USR02'] },
+  { hook: 'tables', name: '전부 조회 줄이 서로 다름 · 역순(마지막이 off) (USR02) → deny', cwd: FIX.openDisagreeRev, tool: T('GetTableContents'), input: { table_name: 'USR02' }, expect: 'deny', includes: ['USR02', 'profile: standard'] },
+  { hook: 'tables', name: '전부 조회 tier가 낯선 값 (SANDBOX · USR02) → deny', cwd: FIX.openOddTier, tool: T('GetTableContents'), input: { table_name: 'USR02' }, expect: 'deny', includes: ['USR02', 'profile: standard'] },
+  { hook: 'tables', name: '전부 조회 tier 없음 (USR02) → deny', cwd: FIX.openNoTier, tool: T('GetTableContents'), input: { table_name: 'USR02' }, expect: 'deny', includes: ['USR02', 'profile: standard'] },
+  { hook: 'tables', name: '전부 조회 줄이 export+탭 — 서버도 못 읽음 (USR02) → deny', cwd: FIX.openExportTab, tool: T('GetTableContents'), input: { table_name: 'USR02' }, expect: 'deny', includes: ['USR02', 'profile: standard'] },
+  { hook: 'tables', name: '전부 조회 별칭 부재 + 로컬 sap.env off·DEV → 폴백 안 함 (USR02) → deny', cwd: FIX.openGhost, tool: T('GetTableContents'), input: { table_name: 'USR02' }, expect: 'deny', includes: ['USR02'] },
+  { hook: 'tables', name: '전부 조회 QA(export·따옴표): extend 목록은 그래도 거부 (ZSECRET_A) → deny', cwd: FIX.openExtend, tool: T('GetTableContents'), input: { table_name: 'ZSECRET_A' }, expect: 'deny', includes: ['ZSECRET_A', 'profile: off', 'User Extended'] },
+  { hook: 'tables', name: '전부 조회 QA: 목록 밖은 통과 (LFA1) → allow', cwd: FIX.openExtend, tool: T('GetTableContents'), input: { table_name: 'LFA1' }, expect: 'allow' },
+  { hook: 'tables', name: '전부 조회 별칭 프로파일 DEV (USR02) → allow', cwd: FIX.openAlias, tool: T('GetTableContents'), input: { table_name: 'USR02' }, expect: 'allow' },
+  { hook: 'tables', name: 'config.json off · DEV (USR02) → allow', cwd: FIX.cfgOffDev, tool: T('GetTableContents'), input: { table_name: 'USR02' }, expect: 'allow' },
+  { hook: 'tables', name: 'config.json off · PRD → strict로 (BALDAT) → deny', cwd: FIX.cfgOffPrd, tool: T('GetTableContents'), input: { table_name: 'BALDAT' }, expect: 'deny', includes: ['BALDAT', 'honored only on DEV/QA'] },
+  { hook: 'tables', name: 'config.json off · tier 없음 → strict로 (USR02) → deny', cwd: FIX.cfgOffNoTier, tool: T('GetTableContents'), input: { table_name: 'USR02' }, expect: 'deny', includes: ['USR02', 'honored only on DEV/QA'] },
+
   // ══ block-forbidden-tables — 실패 모드 · 범위 ══
   { hook: 'tables', name: '빈 stdin → fail-closed deny', cwd: FIX.strict, raw: '', expect: 'deny', includes: ['empty hook payload', 'fails closed'] },
   { hook: 'tables', name: '파싱 실패 → fail-closed deny', cwd: FIX.strict, raw: '{ "tool_name": ', expect: 'deny', includes: ['could not parse hook payload', 'fails closed'] },
@@ -320,6 +385,12 @@ const CASES = [
   { hook: 'fields', name: '스위치: SAP_TIER=DEV와 SAP_TIER=QA 불일치 → ask', cwd: FIX.wideDisagree, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['could not be read as DEV or QA'] },
   { hook: 'fields', name: '스위치: 별칭(ghost) 프로파일 부재 + 로컬 sap.env DEV → 폴백 안 함 ask', cwd: FIX.wideGhost, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['could not be read as DEV or QA'] },
   { hook: 'fields', name: '스위치: off여도 명시 필드 SELECT는 그대로 allow', cwd: FIX.wideDev, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT matnr FROM MARA' }, expect: 'allow' },
+  // 전부 조회 (D-184): wideReadGuard를 따로 적지 않아도 sap.env의 off가 이 확인창도 끈다 — DEV/QA만.
+  { hook: 'fields', name: '전부 조회 DEV: SELECT * → allow', cwd: FIX.openDev, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'allow' },
+  { hook: 'fields', name: '전부 조회 별칭 DEV: GetTableContents → allow', cwd: FIX.openAlias, tool: T('GetTableContents'), input: { table_name: 'MARA' }, expect: 'allow' },
+  { hook: 'fields', name: '전부 조회 PRD: SELECT * → ask (PRD는 항상)', cwd: FIX.openPrd, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *', 'PRD'] },
+  { hook: 'fields', name: '전부 조회 줄 불일치: SELECT * → ask', cwd: FIX.openDisagree, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *'] },
+  { hook: 'fields', name: '전부 조회 줄 불일치 · 역순: SELECT * → ask', cwd: FIX.openDisagreeRev, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT * FROM MARA' }, expect: 'ask', includes: ['Query uses SELECT *'] },
 
   // ══ transport-validator (advisory — 차단하지 않는다) ══
   { hook: 'transport', name: 'CreateClass에 transport 없음 → advise', cwd: FIX.neutral, tool: T('CreateClass'), input: { name: 'ZCL_TEST', package_name: 'ZTEST' }, expect: 'advise', includes: ['TRANSPORT CHECK', 'creating', 'ZCL_TEST'] },

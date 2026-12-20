@@ -355,7 +355,8 @@ The MCP server carries an internal row-extraction guard on `GetTableContents` / 
   - `minimal` — block only PII / credentials / banking
   - `standard` — minimal + Protected Business Data (ACDOCA, BKPF, VBAK, EKKO, ...) *(default)*
   - `strict` — standard + Audit/Security + Communication/Workflow
-  - `off` — disable the guard entirely (NOT recommended; require an explicit confirmation such as "This disables ALL row-extraction guards. Type `I UNDERSTAND` to proceed.")
+  - `off` — open reads: no row-extraction guard at all. This is the setup question's "read everything without asking" answer (D-184), and the optional hooks follow it too. Write it **only into a DEV or QA profile**, and only after telling the user that it drops every question, personal-data tables included (`MCP_BLOCKLIST_EXTEND` still denies). The server does not check the tier itself (a known gap). Setup refuses `off` when the profile file, after its write, does not say DEV or QA, but a hand edit is checked by nothing — so never write it into a production profile.
+  - Any other value — `custom` included, a hook-only word — is read as `standard`, silently.
 - `MCP_BLOCKLIST_EXTEND` — comma-separated extra table names/patterns, always denied (use for site-specific Z-tables with sensitive data, e.g. `ZHR_SALARY,ZCUSTOMER_PII`)
 - `MCP_ALLOW_TABLE` — comma-separated whitelist for an **audited one-off bypass**; each use is logged to stderr. Remove entries when no longer actively needed.
 

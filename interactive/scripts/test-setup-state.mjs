@@ -467,6 +467,95 @@ const firstRun = (() => {
   check('음성시험 뒤 무변화', sameSnapshot(before, snapshot(c.project, c.home)) === null);
 }
 
+// ── ⑮-b 행 데이터 조회 방식 (D-184) ─────────────────────────────────────────
+// 셋업의 질문 하나 「민감 테이블은 매번 승인 / 전부 바로 조회」는 MCP_BLOCKLIST_PROFILE
+// 한 줄(standard | off)로 적힌다. 서버가 모르는 값(custom 등)은 서버에서 조용히 standard가
+// 되므로 계획 단계에서 거부하고, off는 DEV/QA 프로파일에만 쓴다(서버는 tier를 보지 않는다).
+{
+  const c = newCase('조회 방식 — 서버가 모르는 값 · PRD의 off 거부, DEV/QA의 off 허용');
+  const before = snapshot(c.project, c.home);
+  const withEnv = (env) => ({ profile: { alias: 'KR-DEV', env: { ...BASE_INPUT.profile.env, ...env } } });
+  const negatives = [
+    ['서버 값 custom', withEnv({ MCP_BLOCKLIST_PROFILE: 'custom' }), 'off다'],
+    ['서버 값 오타', withEnv({ MCP_BLOCKLIST_PROFILE: 'opne' }), 'MCP_BLOCKLIST_PROFILE'],
+    ['off인데 PRD', withEnv({ MCP_BLOCKLIST_PROFILE: 'off', SAP_TIER: 'PRD' }), 'DEV 또는 QA'],
+    ['off인데 tier 없음', { profile: { alias: 'KR-DEV', env: { MCP_BLOCKLIST_PROFILE: 'off' } } }, 'DEV 또는 QA'],
+    ['훅 값 오타', { project: { config: { blocklistProfile: 'opne' } } }, 'blocklistProfile'],
+  ];
+  for (const [label, obj, needle] of negatives) {
+    const f = writeInput(`rowaccess-neg-${label.replace(/[^a-z]/gi, '') || caseNo}-${needle.length}`, obj);
+    const r = run(['plan', '--project', c.project, '--input', f, '--json'], c.env);
+    check(`${label} → exit 1 · BLOCKED`, r.code === 1 && r.json?.status === 'BLOCKED', `exit ${r.code} / ${JSON.stringify(r.json?.errors)}`);
+    check(`${label} → 이유를 명시`, (r.json?.errors ?? []).some((e) => e.includes(needle)), JSON.stringify(r.json?.errors));
+  }
+  check('거부 뒤에도 파일 시스템 무변화', sameSnapshot(before, snapshot(c.project, c.home)) === null);
+
+  for (const tier of ['DEV', 'qa']) {
+    const d = newCase(`조회 방식 — ${tier}의 전부 바로 조회(off)는 적힌다`);
+    const input = withEnv({ MCP_BLOCKLIST_PROFILE: 'off', SAP_TIER: tier });
+    input.project = { activeProfile: 'KR-DEV', config: { blocklistProfile: 'off' } };
+    const { plan, apply } = planApply(d, `rowaccess-open-${tier}`, input);
+    check(`${tier}: plan exit 0`, plan.code === 0, JSON.stringify(plan.json?.errors));
+    check(`${tier}: apply exit 0`, apply?.code === 0, apply?.stderr?.trim());
+    const envText = read(path.join(d.home, 'profiles', 'KR-DEV', 'sap.env'));
+    check(`${tier}: sap.env에 MCP_BLOCKLIST_PROFILE=off`, /^MCP_BLOCKLIST_PROFILE=off$/m.test(envText), envText);
+    const cfgText = read(path.join(d.project, '.sapkit', 'config.json'));
+    check(`${tier}: config.json에 blocklistProfile off`, JSON.parse(cfgText).blocklistProfile === 'off', cfgText);
+  }
+
+  // 기존 프로파일에 합칠 때 — 기존 값은 덮어쓰지 않으므로 **입력이 아니라 결과 파일**의 tier를 본다.
+  // (독립 리뷰 차단: 입력 tier만 보던 검사는 PRD 파일에 off를 써 넣었다.)
+  const seeded = (title, envText) => {
+    const e = newCase(title);
+    const dir = path.join(e.home, 'profiles', 'KR-DEV');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'sap.env'), envText, 'utf8');
+    return { ...e, envFile: path.join(dir, 'sap.env') };
+  };
+  {
+    const e = seeded('조회 방식 — 기존 PRD 프로파일 + 입력 DEV·off → 거부 (파일의 PRD가 남는다)', 'SAP_URL=https://sap.example.test\nSAP_TIER=PRD\nMCP_BLOCKLIST_PROFILE=\n');
+    const before = snapshot(e.project, e.home);
+    const f = writeInput('rowaccess-merge-prd', { profile: { alias: 'KR-DEV', env: { SAP_TIER: 'DEV', MCP_BLOCKLIST_PROFILE: 'off' } } });
+    const r = run(['plan', '--project', e.project, '--input', f, '--json'], e.env);
+    check('기존 PRD → exit 1 · BLOCKED', r.code === 1 && r.json?.status === 'BLOCKED', `exit ${r.code} / ${JSON.stringify(r.json?.errors)}`);
+    check('기존 PRD → 파일의 tier를 이유로', (r.json?.errors ?? []).some((x) => x.includes('DEV 또는 QA') && x.includes('"PRD"')), JSON.stringify(r.json?.errors));
+    check('기존 PRD → 무변화', sameSnapshot(before, snapshot(e.project, e.home)) === null);
+  }
+  {
+    const e = seeded('조회 방식 — 기존 프로파일 export SAP_TIER=PRD + 입력 DEV·off → 거부 (서버는 export 줄을 읽는다)', 'SAP_URL=https://sap.example.test\nexport SAP_TIER=PRD\nMCP_BLOCKLIST_PROFILE=\n');
+    const f = writeInput('rowaccess-merge-export', { profile: { alias: 'KR-DEV', env: { SAP_TIER: 'DEV', MCP_BLOCKLIST_PROFILE: 'off' } } });
+    const r = run(['plan', '--project', e.project, '--input', f, '--json'], e.env);
+    check('export PRD → exit 1 · BLOCKED', r.code === 1 && r.json?.status === 'BLOCKED', `exit ${r.code} / ${JSON.stringify(r.json?.errors)}`);
+  }
+  {
+    const e = seeded('조회 방식 — 기존 DEV 프로파일 + 입력 off만 (tier 없음) → 적힌다', 'SAP_URL=https://sap.example.test\nSAP_TIER=DEV\nMCP_BLOCKLIST_PROFILE=\n');
+    const { plan, apply } = planApply(e, 'rowaccess-merge-dev', { profile: { alias: 'KR-DEV', env: { MCP_BLOCKLIST_PROFILE: 'off' } } });
+    check('기존 DEV: plan exit 0', plan.code === 0, JSON.stringify(plan.json?.errors));
+    check('기존 DEV: apply exit 0', apply?.code === 0, apply?.stderr?.trim());
+    check('기존 DEV: off가 적혔다', /^MCP_BLOCKLIST_PROFILE=off$/m.test(read(e.envFile)), read(e.envFile));
+  }
+  {
+    const e = seeded('조회 방식 — 손으로 적힌 PRD + off는 거부하지 않되 경고한다', 'SAP_URL=https://sap.example.test\nSAP_TIER=PRD\nMCP_BLOCKLIST_PROFILE=off\n');
+    const f = writeInput('rowaccess-handwritten-prd', { profile: { alias: 'KR-DEV', env: { SAP_TIER: 'PRD' } } });
+    const r = run(['plan', '--project', e.project, '--input', f, '--json'], e.env);
+    check('손 편집 PRD+off → plan exit 0', r.code === 0, JSON.stringify(r.json?.errors));
+    check('손 편집 PRD+off → 경고', (r.json?.warnings ?? []).some((x) => x.includes('MCP_BLOCKLIST_PROFILE=off') && x.includes('"PRD"')), JSON.stringify(r.json?.warnings));
+  }
+  {
+    const e = seeded('조회 방식 — config.json off만, 활성 프로파일 서버 줄은 standard → 거부', 'SAP_URL=https://sap.example.test\nSAP_TIER=DEV\nMCP_BLOCKLIST_PROFILE=standard\n');
+    const f = writeInput('rowaccess-mirror-std', { project: { activeProfile: 'KR-DEV', config: { blocklistProfile: 'off' } } });
+    const r = run(['plan', '--project', e.project, '--input', f, '--json'], e.env);
+    check('거울 불일치 → exit 1 · BLOCKED', r.code === 1 && r.json?.status === 'BLOCKED', `exit ${r.code} / ${JSON.stringify(r.json?.errors)}`);
+    check('거울 불일치 → 이유를 명시', (r.json?.errors ?? []).some((x) => x.includes('blocklistProfile="off"') && x.includes('off가 아니다')), JSON.stringify(r.json?.errors));
+  }
+  {
+    const e = seeded('조회 방식 — config.json off만, 활성 프로파일이 이미 off · QA → 적힌다', 'SAP_URL=https://sap.example.test\nSAP_TIER=QA\nMCP_BLOCKLIST_PROFILE=off\n');
+    const { plan, apply } = planApply(e, 'rowaccess-mirror-ok', { project: { activeProfile: 'KR-DEV', config: { blocklistProfile: 'off' } } });
+    check('거울 일치: plan exit 0', plan.code === 0, JSON.stringify(plan.json?.errors));
+    check('거울 일치: apply exit 0', apply?.code === 0, apply?.stderr?.trim());
+  }
+}
+
 // ── ⑯ 사람용 텍스트 출력 ────────────────────────────────────────────────────
 {
   const c = newCase('--json 없으면 사람용 텍스트 (기계 파싱용 JSON 아님)');

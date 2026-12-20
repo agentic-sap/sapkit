@@ -22,8 +22,9 @@
  * structure, or reading one puzzling row end to end.
  *
  * The prompt can be switched off per profile: `"wideReadGuard": "off"` (or
- * `false`) in the active profile's config.json, honored only when the active
- * sap.env says SAP_TIER is DEV or QA. PRD always asks — a wide read there is
+ * `false`) in the active profile's config.json, or open reads chosen at setup
+ * (`MCP_BLOCKLIST_PROFILE=off` in the active sap.env — D-184) — either one
+ * honored only when the active sap.env says SAP_TIER is DEV or QA. PRD always asks — a wide read there is
  * the costly one, and the owner's setting must not be able to lift it. A tier
  * that cannot be read as exactly DEV or QA (missing sap.env, a broken
  * SAPKIT_HOME_DIR, an odd value) keeps the prompt for the same reason: when the
@@ -40,8 +41,6 @@
  * nothing and the call proceeds. A cost hint that breaks must not become an
  * outage.
  */
-
-import { readFileSync } from 'node:fs';
 
 // Nothing on stdin within this window is treated as nothing at all.
 const STDIN_WAIT_MS = 1500;
@@ -103,37 +102,21 @@ function allowAndExit() {
 // The tier is read raw on purpose: `normalizeTier()` turns unknown values into
 // DEV, which would honor "off" for a tier nobody could read.
 //
-// The tier lines are read the way the server reads them (an `export ` prefix
-// counts), by this hook itself rather than the shared dotenv reader, which does
-// not know that prefix. Readers disagree on which duplicate wins, so any
-// disagreement among SAP_TIER lines counts as unreadable — and so does an alias
-// whose own profile has no sap.env, where the shared lookup would quietly fall
-// back to a project-local file the server would never connect with.
+// The tier comes from `readServerKeys` in the shared resolver, which reads the
+// active sap.env the way the server does (an `export ` prefix counts). Lines that
+// disagree, or an alias whose own profile has no sap.env, read as unreadable.
+//
+// Since D-184 a second fact also switches the prompt off: the profile chose open
+// reads at setup (`MCP_BLOCKLIST_PROFILE=off` in that same sap.env). It is held
+// to the same DEV/QA rule below, so PRD still asks.
 async function readGuardState() {
   try {
-    const { readActiveConfigJson, readActiveAlias, resolveSapEnvPath } = await import('../lib/profile-resolve.mjs');
+    const { readActiveConfigJson, readServerKeys } = await import('../lib/profile-resolve.mjs');
     const cwd = process.cwd();
     const raw = readActiveConfigJson(cwd)?.config?.wideReadGuard;
-    const off = raw === false || (typeof raw === 'string' && raw.trim().toLowerCase() === 'off');
-
-    const alias = readActiveAlias(cwd);
-    const hit = resolveSapEnvPath(cwd);
-    if (!hit || (alias && hit.source !== 'profile')) return { off, tier: null };
-
-    const values = [];
-    for (const rawLine of readFileSync(hit.path, 'utf8').split(/\r?\n/)) {
-      const line = rawLine.trim().replace(/^export\s+/, '');
-      if (!line || line.startsWith('#')) continue;
-      const eq = line.indexOf('=');
-      if (eq <= 0 || line.slice(0, eq).trim() !== 'SAP_TIER') continue;
-      let value = line.slice(eq + 1).trim();
-      if (value.length >= 2 && (value[0] === '"' || value[0] === "'") && value.endsWith(value[0])) {
-        value = value.slice(1, -1);
-      }
-      values.push(value.trim().toUpperCase());
-    }
-    const tier = values.length > 0 && values.every((v) => v === values[0]) ? values[0] : null;
-    return { off, tier };
+    const keys = readServerKeys(cwd, ['SAP_TIER', 'MCP_BLOCKLIST_PROFILE']);
+    const switchedOff = raw === false || (typeof raw === 'string' && raw.trim().toLowerCase() === 'off');
+    return { off: switchedOff || keys.MCP_BLOCKLIST_PROFILE === 'OFF', tier: keys.SAP_TIER };
   } catch {
     return { off: false, tier: null };
   }
@@ -150,9 +133,9 @@ async function guardAsk(reason) {
   if (!off && lowTier) {
     note = `This is a ${tier} profile: set "wideReadGuard": "off" in the active profile's config.json to stop this prompt (DEV/QA only — PRD always asks).`;
   } else if (off && tier === 'PRD') {
-    note = 'This profile is PRD, so "wideReadGuard": "off" is ignored here — PRD always asks.';
+    note = 'This profile is PRD, so "wideReadGuard": "off" (or open reads) is ignored here — PRD always asks.';
   } else if (off) {
-    note = '"wideReadGuard" is off, but the SAP tier could not be read as DEV or QA, so the prompt stays.';
+    note = '"wideReadGuard" (or open reads) is off, but the SAP tier could not be read as DEV or QA, so the prompt stays.';
   }
   askAndExit(note ? `${reason}\n\n${note}` : reason);
 }

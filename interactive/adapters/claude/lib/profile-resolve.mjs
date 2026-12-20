@@ -259,6 +259,61 @@ export function readActiveConfigJson(workspaceDir) {
   }
 }
 
+// Keys of the active `sap.env` read the way the MCP server reads them, for the
+// hooks that may relax a prompt only where the server would agree. Returns an
+// object with one entry per requested key: the value upper-cased, or `null` when
+// it cannot be read as one value.
+//
+// Unlike `readDotenv`, an `export ` prefix counts (the server honours it) and one
+// matching pair of quotes is stripped. Lines for the same key that disagree count
+// as unreadable — readers differ on which duplicate wins, so no answer is safer
+// than a guess. So does an alias whose own profile has no `sap.env`: the shared
+// lookup would fall back to a project-local file the server never connects with.
+// Every caller treats `null` as "keep the prompt".
+export function readServerKeys(startDir, keys) {
+  const result = Object.fromEntries(keys.map((key) => [key, null]));
+  const alias = readActiveAlias(startDir);
+  const hit = resolveSapEnvPath(startDir);
+  if (!hit || (alias && hit.source !== 'profile')) return result;
+
+  let text;
+  try {
+    text = readFileSync(hit.path, 'utf8');
+  } catch {
+    return result;
+  }
+  const seen = Object.fromEntries(keys.map((key) => [key, []]));
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    let key = line.slice(0, eq).trim();
+    if (key.startsWith('export ')) key = key.slice('export '.length).trim(); // the server's rule, verbatim
+    if (!Object.prototype.hasOwnProperty.call(seen, key)) continue;
+    let value = line.slice(eq + 1).trim();
+    if (value.length >= 2 && (value[0] === '"' || value[0] === "'") && value.endsWith(value[0])) {
+      value = value.slice(1, -1);
+    }
+    seen[key].push(value.trim().toUpperCase());
+  }
+  for (const key of keys) {
+    const values = seen[key];
+    result[key] = values.length > 0 && values.every((v) => v === values[0]) ? values[0] : null;
+  }
+  return result;
+}
+
+// Open reads (D-184): the profile's `MCP_BLOCKLIST_PROFILE=off`, which is what
+// the setup question "read everything without asking" writes, honored only when
+// the same file says SAP_TIER is exactly DEV or QA. The server takes `off` at
+// any tier; the hooks do not, so a PRD profile keeps its prompts even if `off`
+// was written there by hand.
+export function readOpenReads(startDir) {
+  const keys = readServerKeys(startDir, ['SAP_TIER', 'MCP_BLOCKLIST_PROFILE']);
+  return { off: keys.MCP_BLOCKLIST_PROFILE === 'OFF', tier: keys.SAP_TIER };
+}
+
 // SAP_TIER as an enum: DEV | QA | PRD. Anything unrecognised becomes DEV. That
 // is safe only because callers who must refuse an unresolved tier test the raw
 // value themselves rather than asking this function.

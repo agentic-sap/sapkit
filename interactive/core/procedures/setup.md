@@ -117,7 +117,8 @@ missing or broken, and never rewrite a healthy existing artifact.
 2. If creating a new profile, ask for an alias (`{COMPANY}-{TIER}` convention,
    e.g. `KR-DEV` — never `default`) and walk through the connection keys by
    **name only**: `SAP_URL`, `SAP_CLIENT`, `SAP_USERNAME`, `SAP_PASSWORD`,
-   `SAP_TIER`, `SAP_ACTIVE_MODULES`, `MCP_BLOCKLIST_PROFILE`. Meaning, allowed
+   `SAP_TIER`, `SAP_ACTIVE_MODULES` — then `MCP_BLOCKLIST_PROFILE` through the
+   one question in 2-b below, not by name. Meaning, allowed
    values, and defaults are not repeated here — [project-context](../project-context.md)
    is the reference; point the user there for details.
    Ask for each one in the user's language, in plain words, per the
@@ -128,6 +129,42 @@ missing or broken, and never rewrite a healthy existing artifact.
    up front, why the whole set is being asked: it is what lets the plugin reach
    their SAP system at all, and until it is filled in everything runs without a
    live connection.
+
+   **2-b. Reading table rows — one question (D-184).** Once `SAP_TIER` is known,
+   ask once, in the user's language and plain words: when the plugin reads actual
+   rows out of a table, should it
+   1. **ask whenever a sensitive table is involved (recommended, the default)** —
+      personal, banking, login and similar tables are refused or wait for the
+      user's yes; or
+   2. **read everything without asking** — offered **only when `SAP_TIER` is DEV
+      or QA**. On a production system do not offer it; say that production
+      always keeps the questions.
+
+   The answer is one line in `sap.env`: (1) → `MCP_BLOCKLIST_PROFILE=standard`,
+   (2) → `MCP_BLOCKLIST_PROFILE=off`. That one line is what the server reads and
+   what the optional hooks read as well, so nothing else has to be set — no
+   `wideReadGuard`, no separate hook setting. Put the same word into
+   `config.json`'s `blocklistProfile` in Step 3, so an agent reading the project
+   context sees the choice. Before (2), say plainly what it gives up: no
+   question before any table is read, personal-data tables included; only the
+   tables the user names in `.sapkit/blocklist-extend.txt` are still refused.
+   `setup-state.mjs` refuses any value the server does not know, and refuses
+   `off` unless the profile's `sap.env` — as it will read **after** the write,
+   where an existing tier is kept — says DEV or QA on every `SAP_TIER` line. It
+   also refuses the `config.json` word `off` unless the active profile ends up
+   that way. **The script never overwrites a line that already has a value**
+   (it reports a conflict instead). So when an existing profile already holds a
+   value on this line — `custom` is the usual one, a hook-only word the server
+   has been reading as (1) all along — show the user the one line to change by
+   hand, and repeat the rule: `off` only on a DEV or QA profile. A hand edit is
+   not checked by anything.
+
+   This choice covers what the plugin itself asks: the server's guard, the
+   optional hooks, and the agent's own question. The host's permission prompt is
+   a separate layer — these two tools stay out of every permission list the
+   plugin installs (Step 4a), so a harness may still ask once per call unless
+   the user allows the two tools in their own settings. Say so when the user
+   picks (2); never add them to any list yourself.
 3. Build the plan input as JSON —
    `{"profile": {"alias": "<alias>", "env": {...the fields the user gave you,
    excluding SAP_PASSWORD...}}}` — and write it to a temp file (any scratch
@@ -187,20 +224,18 @@ missing or broken, and never rewrite a healthy existing artifact.
    not in that table yet — see design v2 §7-1 in the meantime). Also confirm
    `active-profile.txt` should point at the alias chosen/created in Step 2.
 
-   `blocklistProfile` here is what the `block-forbidden-tables` **hook** reads
-   when the user later turns hooks on (Step 4c) — accepted values there are
-   `minimal`\|`standard`\|`strict`\|`custom`. This is a **different** setting
-   from the server-side `MCP_BLOCKLIST_PROFILE` env key from Step 2 (part of
-   `sap.env`), which is what actually gates row-data access in the
-   hooks-off default state. Say it to the user in their language, in plain
-   words, per the [plain-language policy](../policies/plain-language.md): that
-   there is a guard deciding which tables the plugin may read actual row data
-   out of; that it comes in a few strengths and the middle one applies unless
-   told otherwise; and that a mistyped strength always falls back to that middle
-   one, so a typo can never leave the guard weaker than that default.
-   The accepted values for the key itself —
+   `blocklistProfile` is **not a second question** — write the word Step 2-b's
+   answer chose (`standard` or `off`). The `block-forbidden-tables` hook also
+   reads it when hooks are on (Step 4c; accepted values
+   `minimal`\|`standard`\|`strict`\|`custom`\|`off`), but the line that decides
+   row-data access is the server-side `MCP_BLOCKLIST_PROFILE` in `sap.env`, and
+   the hooks follow that line's `off` on their own. The finer strengths
+   (`minimal`/`strict` on both sides, `custom` on the hook side) are for a user
+   who asks for them by name — do not read them out as choices. A value the
+   server does not know falls back to `standard`, so a typo can never leave the
+   guard weaker than the default. The server's accepted values —
    `minimal`\|`standard`(default)\|`strict`\|`off` — are what you write into the
-   file, not a list to read out. The three keys
+   file. The three keys
    (`MCP_BLOCKLIST_PROFILE`/`MCP_BLOCKLIST_EXTEND`/`MCP_ALLOW_TABLE`) reach the
    server through **two** channels — the active profile's `sap.env` and the
    server's own process environment (a shell export, or an `env` block in the
