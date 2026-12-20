@@ -105,7 +105,7 @@ const FIX = {
   }),
   extend: project('bft-extend', {
     'config.json': cfg('minimal'),
-    'blocklist-extend.txt': '# 사용자 추가\nMARA\n',
+    'blocklist-extend.txt': '# 사용자 추가\nMARA\nZPAYEE_PII\n',
   }),
   // config.json 없음 → 기본값 strict. sap.env는 walk를 level 0에 고정하기 위한 state.
   noconfig: project('bft-noconfig', { 'sap.env': sapEnv('dev') }),
@@ -239,6 +239,18 @@ const CASES = [
   { hook: 'tables', name: 'custom 목록 직격 (ZMYSECRET) → deny', cwd: FIX.custom, tool: T('GetTableContents'), input: { table_name: 'ZMYSECRET' }, expect: 'deny', includes: ['ZMYSECRET', 'profile: custom', 'User Custom'] },
   { hook: 'tables', name: 'custom 목록 와일드카드 (ZWILD_ABC) → deny', cwd: FIX.custom, tool: T('GetTableContents'), input: { table_name: 'ZWILD_ABC' }, expect: 'deny', includes: ['ZWILD_ABC'] },
   { hook: 'tables', name: 'extend 목록이 minimal에 얹힌다 (MARA) → deny', cwd: FIX.extend, tool: T('GetTableContents'), input: { table_name: 'MARA' }, expect: 'deny', includes: ['MARA', 'User Extended'] },
+
+  // ══ block-forbidden-tables — 고객 네임스페이스 (D-183) ══
+  // custom-patterns.md의 예시 설명 행(`Z*` / `Y*` with PII content)이 첫 토큰 규칙으로
+  // `^Z…$`에 컴파일되어 모든 Z 테이블이 모든 프로파일에서 ask였다. 그 행을 걷은 뒤의
+  // 기준: 이름만 Z/Y인 테이블은 내장 목록에 걸리지 않는다(strict = 내장 등급 전부).
+  // 개인정보 Z 테이블은 구체 패턴 행이나 extend 목록으로만 걸린다.
+  { hook: 'tables', name: 'Z 네임스페이스만으로는 걸리지 않는다 (ZFOO · standard) → allow', cwd: FIX.standard, tool: T('GetTableContents'), input: { table_name: 'ZFOO' }, expect: 'allow' },
+  { hook: 'tables', name: 'Z 네임스페이스 — 내장 등급 전부에서도 (ZFOO · strict) → allow', cwd: FIX.strict, tool: T('GetTableContents'), input: { table_name: 'ZFOO' }, expect: 'allow' },
+  { hook: 'tables', name: 'Y 네임스페이스 (YFOO · strict) → allow', cwd: FIX.strict, tool: T('GetTableContents'), input: { table_name: 'YFOO' }, expect: 'allow' },
+  { hook: 'tables', name: 'SQL 소문자 Z 테이블 (FROM zfoo_hdr · standard) → allow', cwd: FIX.standard, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT belnr, gjahr FROM zfoo_hdr UP TO 10 ROWS' }, expect: 'allow' },
+  { hook: 'tables', name: '구체 패턴 행은 그대로 (ZHR_X · standard) → ask', cwd: FIX.standard, tool: T('GetTableContents'), input: { table_name: 'ZHR_X' }, expect: 'ask', includes: ['ZHR_X', 'Customer-Specific PII Patterns'] },
+  { hook: 'tables', name: '개인정보 Z 테이블은 extend 목록으로 막는다 (ZPAYEE_PII) → deny', cwd: FIX.extend, tool: T('GetTableContents'), input: { table_name: 'ZPAYEE_PII' }, expect: 'deny', includes: ['ZPAYEE_PII', 'User Extended'] },
 
   // ══ block-forbidden-tables — 실패 모드 · 범위 ══
   { hook: 'tables', name: '빈 stdin → fail-closed deny', cwd: FIX.strict, raw: '', expect: 'deny', includes: ['empty hook payload', 'fails closed'] },

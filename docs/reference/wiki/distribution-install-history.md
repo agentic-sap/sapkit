@@ -169,6 +169,8 @@ CLI로 남고 **MCP 서버가 SAP 실행 표면을 소유한다**(D-044 ②).
 
 **비용 조언 훅 하나는 tier에 따라 끌 수 있게 됐다**(2026-11-29 · D-179). 선택 훅 `prefer-sqlquery-explicit-fields`의 넓은 조회 확인창을 활성 프로파일 `config.json`의 `"wideReadGuard": "off"`로 끄되, `SAP_TIER`가 정확히 DEV/QA일 때만 따르고 PRD와 tier를 못 읽은 경우는 계속 묻는다. 안전 훅 둘(`block-forbidden-tables` · `tier-readonly-guard`)과 서버 게이트는 이 스위치와 무관하다 — 훅 기본 미설치(D-062)도 그대로다. 이 수정에서 빠뜨린 판 올림은 D-180이 뒤따라 0.14.1로 올렸다.
 
+**선택 훅이 모든 Z 테이블에 묻던 것을 걷었다**(2026-12-20 · D-183 · 0.16.1). `block-forbidden-tables`가 읽는 `custom-patterns.md`의 예시 설명 행(`` `Z*` / `Y*` with PII content ``)이 첫 토큰 규칙으로 `^Z…$`가 되어, 모든 Z 테이블이 모든 프로필에서 확인창을 냈다(`Y*`는 컴파일조차 안 됐다). 그 행을 걷고 판정 시험에 Z/Y 6케이스를 더했다 — 구체 패턴(`ZHR_*` 등)은 그대로 묻고, 개인정보 Z 테이블은 프로젝트가 extend 목록에 직접 적는다. 정본 층인 서버 blocklist에는 처음부터 Z 규칙이 없었으므로 훅을 서버와 맞춘 것이다.
+
 **현행 번들의 버전·바이트·소스 핀은 이 페이지에 적지 않는다** — 정본은 `HANDOFF.md`의 📌표이고,
 구조의 정본은 [`docs/ARCHITECTURE.md`](../../ARCHITECTURE.md)다.
 

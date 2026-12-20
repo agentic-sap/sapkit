@@ -39,6 +39,21 @@
 - tier는 프로파일의 `sap.env`를 **서버가 읽는 방식 그대로** 읽는다(`export ` 접두 인정). `SAP_TIER` 줄들이 서로 다르거나 별칭의 프로파일에 `sap.env`가 없으면 확인창이 남는다. 서버를 `MCP_ENV_PATH`/`--env-path`로 다른 파일에 붙였다면 훅은 그것을 보지 못한다(`tier-readonly-guard`와 같은 사각).
 - 이 훅은 비용 조언이라 안전 게이트가 아니다 — 행 추출 승인·blocklist(`block-forbidden-tables`)는 이 설정과 무관하다.
 
+### `block-forbidden-tables` 프로필 — 누적이다 · 내장 목록을 통째로 끄는 것은 `custom`
+
+- **프로필은 누적이다.** `standard`는 `minimal` 규칙을 전부 품고, `strict`는 `standard`를 전부 품는다.
+  그래서 `minimal` 등급 규칙(개인정보·인증 테이블, `custom-patterns.md`의 구체 패턴)은 프로필을
+  `standard`로 바꿔도 꺼지지 않는다. 등급별 범위는 [table_exception.md](../../../core/policies/data-protection/table_exception.md) 「Scope Profiles」.
+- **Z/Y 테이블은 이름만으로는 걸리지 않는다**(D-183 · 0.16.1부터 — 그 전에는 예시 설명 행이 규칙으로
+  읽혀 모든 Z 테이블에 확인창이 떴다). 걸리는 것은 `custom-patterns.md`의 구체 패턴(`ZHR_*` 등 — 확인창)과
+  프로젝트가 직접 적은 이름뿐이다. **개인정보가 든 Z 테이블은 직접 적는다**:
+  - 훅: `.sapkit/blocklist-extend.txt`에 한 줄에 하나(`*` 와일드카드 가능) — 모든 프로필에서 deny.
+  - 서버 바닥선(훅을 꺼도 막히게): 활성 프로파일 `sap.env`의 `MCP_BLOCKLIST_EXTEND`(쉼표·공백 구분) — 아래 표의 서버 blocklist 칸.
+- **내장 목록을 통째로 끄는 것은 `custom`이다.** 내장 규칙을 전부 버리고 `.sapkit/blocklist-custom.txt`만
+  규칙으로 쓴다 — 그 파일이 없으면 이 훅은 무엇이든 통과시킨다. ⚠ **훅 층의 이야기다**: 서버
+  blocklist는 `custom`을 모르고 기본 `standard`로 그대로 작동한다(예: `USR02`는 훅이 통과시켜도 서버가 거부한다).
+- `wideReadGuard`(위 절)는 이 훅과 무관하다 — 그것을 꺼도 이 확인창은 그대로다.
+
 ## 훅 없는 기본 상태의 보호 (정직 표)
 
 훅을 하나도 설치하지 않아도 다음 층은 그대로 작동한다 — 무방비 상태가 아니다. 다만
