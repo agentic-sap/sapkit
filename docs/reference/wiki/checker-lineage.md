@@ -4,7 +4,8 @@
 > [`docs/reference/DECISIONS.md`](../DECISIONS.md)(D-번호 · append-only)와
 > [`docs/BLUEPRINT.md`](../../BLUEPRINT.md) §⑵이며, 어긋나면 정본이 이긴다.
 > 아래 수치·상태는 **인용된 그 시점의 값**이고 현행이 아니다 — 현행 명령·게이트·판정
-> 규칙은 [`CLAUDE.md`](../../../CLAUDE.md)와 `sapkit-cli/`의 자체 문서가 든다.
+> 규칙은 [`CLAUDE.md`](../../../CLAUDE.md) · `.claude/rules/sapkit-cli.md`(D-186) · `sapkit-cli/`의
+> 자체 문서가 든다.
 > **합성 일자 2026-08-25.**
 
 로컬 ABAP 검사기 자리는 이 프로젝트에서 **네 번 성격이 바뀌었다.** 외부 Go 포크(`vsp`)를
