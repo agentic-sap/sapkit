@@ -52,7 +52,7 @@ SAP ABAP 개발을 돕는 AI 플러그인 **SAPKIT**. **단일 레포 · 두 트
   하던 **로컬 검사**를 대체한다 — 명령 `lint`·`parse`·`analyze`·`check`이고 **SAP 접속도
   MCP 모드도 코드에 없다**. 이 소스를 만 번들이 `interactive/checker/`로 제품에 동봉되므로
   **설치가 완전 오프라인**이다(내려받는 단계 없음). 훅
-  `adapters/claude/hooks/offline-code-analysis.mjs`가 그 번들을 띄운다. 재번들·핀 갱신은
+  `interactive/adapters/claude/hooks/offline-code-analysis.mjs`가 그 번들을 띄운다. 재번들·핀 갱신은
   `interactive/checker/UPDATE-RUNBOOK.md` 절차로만, 무결성·출처 게이트는
   `interactive/scripts/verify-checker.mjs`. 구 판정과의 **의도적 차이는
   `sapkit-cli/DIVERGENCES.md`(append-only)에 등재**하며 등재 없는 차이는 결함이다.
@@ -63,8 +63,8 @@ SAP ABAP 개발을 돕는 AI 플러그인 **SAPKIT**. **단일 레포 · 두 트
 - **`sapkit-engine/` — 자체 저작 엔진 (사다리 ⑴ · **제품**).** D-079가 연 새 경로에서
   병행 제작했고 **2026-08-19 판7-b에서 제품 번들 자리를 넘겨받았다**(D-095). 도구
   **186/186** · 전송 3(stdio·HTTP·SSE) · RFC 5경로 · 인증 4통로. 제품 번들
-  `interactive/server/server.bundle.cjs`가 이 소스의 산출물이다(약 3.86MB — 구 번들
-  8.30MB의 46% · 정확한 버전·바이트·핀은 `HANDOFF.md` 📌표). **구 포크 `engine/`은 2026-08-22 판7.5에서 은퇴했다**
+  `interactive/server/server.bundle.cjs`가 이 소스의 산출물이다(버전·바이트·핀은
+  `HANDOFF.md` 📌표). **구 포크 `engine/`은 2026-08-22 판7.5에서 은퇴했다**
   (D-101) — 레포에 더 이상 없다. ⚠ **그래서 롤백이 한 걸음에서 두 걸음이 됐다**:
   ① `engine/`이 온전한 마지막 커밋 **`2264f89d`**에서 그 트리를 되뜨고 ② 그 위에서
   교체분을 되돌린다. 「롤백 번들이 여전히 지어진다」를 매 푸시 확인하던 CI
@@ -323,13 +323,8 @@ node harness/build-plan.mjs --check    # 제작 계획 ↔ 산식
 P3 write가 실제로 일어나는 **attended 전용 도구**다. 여기 목록에 넣지 말 것.
 `--dry-run`만 접속 없이 돈다. 그 관문들이 정말 거부하는지는 위 `test-attended-guard.mjs`가 잰다.
 
-~~**「제품 게이트 전종 여전히 green」이 구 부품 무접촉의 기계 증명이다**~~ — 이 조항은
-**판7-b 교체로 소멸했다**. 그 증명의 목적은 병행 제작 기간에 구 부품을 흔들리지 않는
-대조군으로 두는 것이었고, 교체가 그 기간을 끝냈다. 지금 제품 게이트는 **신 엔진을
-겨눈다** — 그러므로 이제는 「게이트를 고치지 마라」가 아니라 **「게이트를 고치면 그것이
-제품 계약의 변경이고, 무엇을·왜 바꿨는지가 커밋에 남아야 한다」**가 규칙이다.
-`sapkit-cli/`(사다리 ⑵)에는 같은 논리가 여전히 적용된다 — 그쪽 기준선은 되뜰 수 없는
-채록본이다.
+**제품 게이트를 고치는 것은 제품 계약을 바꾸는 일이다** — 무엇을·왜 바꿨는지 커밋에
+남긴다. `sapkit-cli/`(사다리 ⑵)의 기준선은 되뜰 수 없는 채록본이므로 고치지 않는다.
 
 CI(`.github/workflows/offline-gates.yml`)는 위 게이트에서 **doctor 본체만 빼고** 전부
 돌리고, 음성시험도 **전부** 돌린다(`test-doctor`는 windows 잡).
