@@ -79,14 +79,50 @@ about a detail the drawing cannot avoid (the order of two columns, whether a
 radio group is one line or stacked):
 
 - **inside a create-program run, before approval** — decide it the simplest
-  way that matches the package convention or SAP's default, write it into the
-  document's "What I decided for you" part, then draw it (the document is still
+  way that matches the screen rules below, the package convention or SAP's
+  default, write it into the document's "What I decided for you" part, then
+  draw it (the document is still
   a draft at this point, so this is part of writing it). If the gate has
   already shown the front section (the preview was asked for at the gate),
   show the lines that changed again before taking the gate's answer, as a
   change to the document at the gate is handled;
 - **otherwise** (conversion-only, or an approved document) — draw SAP's
-  default, do not touch `spec.md`, and name each such assumption in the reply.
+  default, or the screen rules' choice where they settle how a named element
+  is shown; do not touch `spec.md`, and name each such assumption in the reply.
+
+**Draw in the terms of the screen rules.** Before writing the definition, read
+[sap-gui-screen-ux.md](../knowledge/abap/conventions/sap-gui-screen-ux.md) — the
+same rules create-program builds the screens by, so the drawing shows the
+screen that will be built. The rules settle **only how an element the document
+names is shown**; they never add a column, a pop-up or a button the document
+lacks. Where they settle a detail the document leaves open, it is one of the
+open details above and is handled the same way: inside a run, written into the
+document first; otherwise drawn and named in the reply as an assumption. What
+they settle:
+
+- a label, column heading or cell the document names shows a name, never an
+  internal code, a table name or an abbreviation; where the document hides a
+  code column behind its name column, only the name column is drawn;
+- a status the document shows in a list is an icon column next to its name
+  column;
+- each grid of a split screen carries a `title`; a two-column key/value panel
+  is drawn with `standard: false` (the renderer has no way to hide a grid's
+  column headers, so the panel keeps them — say so where it matters);
+- a confirmation pop-up the document names is drawn with `icon: "question"`;
+  its "No" button is the default, and since the renderer has no mark for a
+  default button, that is said in the button's `note` — taken from the
+  document where it says so, otherwise named as an assumption;
+- Save sits on F11 and nothing else does;
+- a message the document names says what the user does next;
+- an identifier the document masks is masked in the sample values too.
+
+**A gap is a contradiction, not a detail.** Where following the rules would
+need an element the document does not have — a deletion with no confirmation,
+a status shown only as a code, a failure with no message — or where the
+document states the opposite of a rule, draw what the document says (the
+drawing never outruns the document) and name each such place: inside a
+create-program run before approval, as a proposed change to the document;
+otherwise in the reply.
 
 ## Step 3 — Write the screen definition
 
@@ -218,8 +254,9 @@ test below, otherwise add `--draft`.
 In the user's language and in plain words: that the screen preview was made
 and opened in their browser (or could not be opened, and where it is), which
 screens it shows, and — outside a create-program run — each assumption from
-Step 2. Always give the file path. Never the renderer's name, its flags or the
-JSON's key names.
+Step 2. Each place where the document contradicts the screen rules is named
+too, in or out of a run. Always give the file path. Never the renderer's name,
+its flags or the JSON's key names.
 
 ## Keeping it current
 
