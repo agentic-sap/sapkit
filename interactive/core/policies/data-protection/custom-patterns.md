@@ -8,8 +8,11 @@ This file deliberately has no blanket `Z*` / `Y*` row. The hook reads the first 
 
 | Pattern | Description | Why |
 |---------|-------------|-----|
-| `ZHR_*`, `ZPA_*` | Typical customer HR extensions | Employee PII |
-| `ZCUST_*`, `ZKNA_*` | Customer-master extensions | Customer PII |
-| `ZLFA_*`, `ZVEND_*` | Vendor-master extensions | Vendor PII |
+| `ZHR_*` | Typical customer HR extensions | Employee PII |
+| `ZPA_*` | Typical customer HR extensions | Employee PII |
+| `ZCUST_*` | Customer-master extensions | Customer PII |
+| `ZKNA_*` | Customer-master extensions | Customer PII |
+| `ZLFA_*` | Vendor-master extensions | Vendor PII |
+| `ZVEND_*` | Vendor-master extensions | Vendor PII |
 
 > Whenever a new Z-table appears, the developer/consultant MUST judge whether it belongs on this blocklist and append it there before anything is extracted.

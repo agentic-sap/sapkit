@@ -49,7 +49,7 @@ A released standard S/4HANA CDS view (`I_*`, `A_*`, `C_*`, `P_*`) that wraps a b
 - `TABLE*` — wildcard, standing for `[A-Z0-9_]*` (e.g., `HRP*` → HRP1000, HRP1001, …)
 - `TABLExxx` — the same wildcard as `*` (legacy spelling, kept for backward compat)
 - `A###` — digit wildcard; each `#` stands for `[0-9]` in exactly one position (e.g., `A###` → A001..A999)
-- Several names on one row: separate them with `/` or `,` (e.g., `KNB1 / KNB5`)
+- Several names on one row: separate them with `/` or `,` (e.g., `KNB1 / KNB5`) — **exact names only**. A cell holding a wildcard registers only its first token, so give every wildcard pattern a row of its own.
 - A section header (H2) resets the tier/action defaults; each file may keep its own `<!-- tier: -->` and `<!-- action: -->` comments directly beneath that H2.
 
 ## Allowed Alternatives

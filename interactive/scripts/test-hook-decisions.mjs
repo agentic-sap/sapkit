@@ -250,6 +250,11 @@ const CASES = [
   { hook: 'tables', name: 'Y 네임스페이스 (YFOO · strict) → allow', cwd: FIX.strict, tool: T('GetTableContents'), input: { table_name: 'YFOO' }, expect: 'allow' },
   { hook: 'tables', name: 'SQL 소문자 Z 테이블 (FROM zfoo_hdr · standard) → allow', cwd: FIX.standard, tool: T('GetSqlQuery'), input: { sql_query: 'SELECT belnr, gjahr FROM zfoo_hdr UP TO 10 ROWS' }, expect: 'allow' },
   { hook: 'tables', name: '구체 패턴 행은 그대로 (ZHR_X · standard) → ask', cwd: FIX.standard, tool: T('GetTableContents'), input: { table_name: 'ZHR_X' }, expect: 'ask', includes: ['ZHR_X', 'Customer-Specific PII Patterns'] },
+  // 파서는 와일드카드 칸의 첫 토큰만 등록한다. `ZHR_*, ZPA_*` 한 칸이던 시절 둘째 패턴은
+  // 포괄 행이 우연히 덮고 있었다 — 행을 나눈 뒤 셋째 칸까지 제 행으로 걸리는지 잰다.
+  { hook: 'tables', name: '한 칸 둘째 패턴이던 것 (ZPA_X · standard) → ask', cwd: FIX.standard, tool: T('GetTableContents'), input: { table_name: 'ZPA_X' }, expect: 'ask', includes: ['ZPA_X', 'Customer-Specific PII Patterns'] },
+  { hook: 'tables', name: '한 칸 둘째 패턴이던 것 (ZKNA_X · standard) → ask', cwd: FIX.standard, tool: T('GetTableContents'), input: { table_name: 'ZKNA_X' }, expect: 'ask', includes: ['ZKNA_X', 'Customer-Specific PII Patterns'] },
+  { hook: 'tables', name: '한 칸 둘째 패턴이던 것 (ZVEND_X · standard) → ask', cwd: FIX.standard, tool: T('GetTableContents'), input: { table_name: 'ZVEND_X' }, expect: 'ask', includes: ['ZVEND_X', 'Customer-Specific PII Patterns'] },
   { hook: 'tables', name: '개인정보 Z 테이블은 extend 목록으로 막는다 (ZPAYEE_PII) → deny', cwd: FIX.extend, tool: T('GetTableContents'), input: { table_name: 'ZPAYEE_PII' }, expect: 'deny', includes: ['ZPAYEE_PII', 'User Extended'] },
 
   // ══ block-forbidden-tables — 실패 모드 · 범위 ══

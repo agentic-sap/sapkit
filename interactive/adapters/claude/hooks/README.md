@@ -49,8 +49,9 @@
   프로젝트가 직접 적은 이름뿐이다. **개인정보가 든 Z 테이블은 직접 적는다**:
   - 훅: `.sapkit/blocklist-extend.txt`에 한 줄에 하나(`*` 와일드카드 가능) — 모든 프로필에서 deny.
   - 서버 바닥선(훅을 꺼도 막히게): 활성 프로파일 `sap.env`의 `MCP_BLOCKLIST_EXTEND`(쉼표·공백 구분) — 아래 표의 서버 blocklist 칸.
-- **내장 목록을 통째로 끄는 것은 `custom`이다.** 내장 규칙을 전부 버리고 `.sapkit/blocklist-custom.txt`만
-  규칙으로 쓴다 — 그 파일이 없으면 이 훅은 무엇이든 통과시킨다. ⚠ **훅 층의 이야기다**: 서버
+- **내장 목록을 통째로 끄는 것은 `custom`이다.** 내장 규칙을 전부 버리고 `.sapkit/blocklist-custom.txt`를
+  그 자리에 쓴다 — `blocklist-extend.txt`는 여전히 얹히고, 이름을 읽어 낼 수 없는 동적 참조(`FROM (lv_tab)`)는
+  여전히 묻는다. 두 목록 파일이 다 없으면 이름이 읽히는 테이블은 이 훅을 그냥 지난다. ⚠ **훅 층의 이야기다**: 서버
   blocklist는 `custom`을 모르고 기본 `standard`로 그대로 작동한다(예: `USR02`는 훅이 통과시켜도 서버가 거부한다).
 - `wideReadGuard`(위 절)는 이 훅과 무관하다 — 그것을 꺼도 이 확인창은 그대로다.
 
