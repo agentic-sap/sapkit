@@ -32,9 +32,11 @@ The authoritative capability list, split by operation class, lives in
 - `sapkit-mcp-tools-write.md` — create/update/delete/activate/transport (gated write)
 - `sapkit-mcp-tools-runtime.md` — dumps, profiling, runtime diagnostics
 
-Two capabilities are **always human-gated per call** regardless of harness:
+Two capabilities are **human-gated per call by default** regardless of harness:
 `GetTableContents`, `GetSqlQuery` — see
-[data-extraction-policy](policies/data-protection/data-extraction-policy.md).
+[data-extraction-policy](policies/data-protection/data-extraction-policy.md)
+(and its open-reads exception, a user's setup-time choice for a DEV/QA
+profile).
 
 ## Verification chain (referenced by policies/verification-policy.md)
 

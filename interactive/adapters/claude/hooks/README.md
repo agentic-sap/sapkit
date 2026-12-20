@@ -15,7 +15,7 @@
 
 | 훅 (marker) | 이벤트 | 본질 | 실패 모드 | 켰을 때 복원되는 것 |
 |---|---|---|---|---|
-| `block-forbidden-tables.mjs` | PreToolUse (`GetTableContents`\|`GetSqlQuery`) | 서버 blocklist의 상위 호환 — 활성 프로파일별(`.sapkit/config.json`의 `blocklistProfile`: `minimal`\|`standard`\|`strict`\|`custom`) 테이블 차단을 **호출 전에** 판정 | fail CLOSED(빈 페이로드·파싱 실패·blocklist 로드 실패·빌트인 0건 시 deny) | `blocklistProfile` 미설정 시 **strict** 기본값(서버는 standard) · `.sapkit/config.json`의 `blocklistProfile`(4종, `custom`은 서버엔 없는 값) · `blocklist-extend.txt`/`blocklist-custom.txt` 파일 · deny/ask 확인창 |
+| `block-forbidden-tables.mjs` | PreToolUse (`GetTableContents`\|`GetSqlQuery`) | 서버 blocklist의 상위 호환 — 활성 프로파일별(`.sapkit/config.json`의 `blocklistProfile`: `minimal`\|`standard`\|`strict`\|`custom`\|`off`) 테이블 차단을 **호출 전에** 판정 | fail CLOSED(빈 페이로드·파싱 실패·blocklist 로드 실패·빌트인 0건 시 deny) | `blocklistProfile` 미설정 시 **strict** 기본값(서버는 standard) · `.sapkit/config.json`의 `blocklistProfile`(5종, `custom`은 서버엔 없는 값 · `off`는 `sap.env`의 `MCP_BLOCKLIST_PROFILE=off`로도 — DEV/QA만) · `blocklist-extend.txt`/`blocklist-custom.txt` 파일 · deny/ask 확인창 |
 | `tier-readonly-guard.mjs` | PreToolUse (Create/Update/Delete/Activate/Patch/Release/Write*, RunUnitTest, Runtime\*Profiling, ReloadProfile) | 서버 tier 게이트와 같은 판정(QA/PRD write·실행 차단)을 클라이언트에서 한 번 더 | fail CLOSED(tier 미해석 시 deny) | 서버와 같은 차단을 클라이언트 레벨에서 이중화 — 훅이 없어도 서버가 이미 담당(아래 표) |
 | `prefer-sqlquery-explicit-fields.mjs` | PreToolUse (`GetTableContents`\|`GetSqlQuery`) | 비용/UX 조언(잔소리) — 전체 컬럼 조회·`SELECT *` 시 확인 요구, COUNT 등 집계는 예외 | fail OPEN | 확인창(Claude 권한 모드와 무관하게 뜬다 — 정상 모드든 bypass/자동수락 모드든 훅의 ask/deny는 별도 경로) · 활성 프로파일 `config.json`의 `wideReadGuard: "off"`로 DEV/QA에서만 끌 수 있다(PRD는 항상 ask — 아래 소절) |
 | `offline-code-analysis.mjs` | PostToolUse (Edit/Write/MultiEdit의 `.abap` · MCP Create/Update) | 로컬 품질 조언(D-049) — **플러그인에 동봉된 검사기 번들**(`checker/sapkit-checker.bundle.cjs`)을 `analyze --stdin --format json`으로 띄워 13룰 판정을 모델에 되먹임, 절대 차단하지 않음 | fail OPEN(번들 부재·기동 실패·시간초과·파싱 실패 시 무음 통과) | 해당 없음 — 번들이 플러그인과 함께 오므로 내려받거나 설치할 것이 없는 순수 부가 기능 |
@@ -34,13 +34,24 @@
 ```
 
 - 값이 문자열 `"off"`(대소문자·공백 무시) 또는 불리언 `false`일 때만 꺼진다. 오타·부재·읽기 실패는 모두 **켜짐**.
+- 셋업에서 「전부 바로 조회」를 골랐다면(`sap.env`의 `MCP_BLOCKLIST_PROFILE=off` — 아래 절) 이 값을 적지 않아도 꺼진다(D-184). tier 규칙은 같다.
 - **`sap.env`의 `SAP_TIER`가 정확히 `DEV` 또는 `QA`일 때만** 먹는다. **PRD는 설정과 무관하게 항상 ask.**
 - tier를 못 읽으면(`sap.env` 없음 · `SAPKIT_HOME_DIR`가 없는 경로 · 비정규값) 확인창이 남는다 — PRD가 아님을 확인하지 못한 채 풀지 않는다.
 - tier는 프로파일의 `sap.env`를 **서버가 읽는 방식 그대로** 읽는다(`export ` 접두 인정). `SAP_TIER` 줄들이 서로 다르거나 별칭의 프로파일에 `sap.env`가 없으면 확인창이 남는다. 서버를 `MCP_ENV_PATH`/`--env-path`로 다른 파일에 붙였다면 훅은 그것을 보지 못한다(`tier-readonly-guard`와 같은 사각).
 - 이 훅은 비용 조언이라 안전 게이트가 아니다 — 행 추출 승인·blocklist(`block-forbidden-tables`)는 이 설정과 무관하다.
 
-### `block-forbidden-tables` 프로필 — 누적이다 · 내장 목록을 통째로 끄는 것은 `custom`
+### `block-forbidden-tables` 프로필 — 누적이다 · 「전부 바로 조회」는 `sap.env`의 `off` 한 줄
 
+- **「전부 바로 조회」는 한 줄이다(D-184).** 셋업이 묻는 「민감 테이블은 매번 승인 / 전부 바로 조회」의
+  답은 활성 프로파일 `sap.env`의 `MCP_BLOCKLIST_PROFILE`(`standard` / `off`)로 적힌다. 서버가 읽는 그 줄을
+  이 훅과 `prefer-sqlquery-explicit-fields`도 읽어서, `off`면 서버와 훅 둘이 함께 열린다 — `wideReadGuard`나
+  `blocklistProfile`을 따로 적을 필요가 없다. 단 **같은 `sap.env`의 `SAP_TIER`가 정확히 DEV/QA일 때만**이다
+  (PRD · 못 읽음 · 줄끼리 다름 → 훅은 열지 않는다). `blocklist-extend.txt`는 그래도 거부한다.
+  하네스 자체의 권한 확인창은 별개다 — 행 데이터 두 도구는 플러그인이 까는 권한 목록에 없으므로, 사용자가 자기 설정에서
+  허용하지 않는 한 하네스는 호출마다 물을 수 있다.
+  ⚠ 서버는 tier와 무관하게 `off`를 따른다 — PRD 프로파일에 이 줄이 들어가지 않게 막는 것은 셋업(`setup-state.mjs` —
+  쓰고 난 파일의 tier를 본다)이고, 손으로 고친 `sap.env`는 아무것도 검사하지 않는다.
+  `config.json`의 `blocklistProfile: "off"`도 훅에서 같은 뜻이다(DEV/QA가 아니면 strict로 떨어진다).
 - **프로필은 누적이다.** `standard`는 `minimal` 규칙을 전부 품고, `strict`는 `standard`를 전부 품는다.
   그래서 `minimal` 등급 규칙(개인정보·인증 테이블, `custom-patterns.md`의 구체 패턴)은 프로필을
   `standard`로 바꿔도 꺼지지 않는다. 등급별 범위는 [table_exception.md](../../../core/policies/data-protection/table_exception.md) 「Scope Profiles」.
@@ -53,6 +64,7 @@
   그 자리에 쓴다 — `blocklist-extend.txt`는 여전히 얹히고, 이름을 읽어 낼 수 없는 동적 참조(`FROM (lv_tab)`)는
   여전히 묻는다. 두 목록 파일이 다 없으면 이름이 읽히는 테이블은 이 훅을 그냥 지난다. ⚠ **훅 층의 이야기다**: 서버
   blocklist는 `custom`을 모르고 기본 `standard`로 그대로 작동한다(예: `USR02`는 훅이 통과시켜도 서버가 거부한다).
+  서버까지 열려면 `sap.env`에 `custom`이 아니라 `off`를 쓴다(맨 위 항목).
 - `wideReadGuard`(위 절)는 이 훅과 무관하다 — 그것을 꺼도 이 확인창은 그대로다.
 
 ## 훅 없는 기본 상태의 보호 (정직 표)
@@ -102,8 +114,8 @@
 >
 > 모든 `MCP_ALLOW_TABLE` 우회는 이름과 함께 stderr 감사줄로 남는다.
 
-**훅을 켜면 복원되는 것**: strict 기본값 · `.sapkit/config.json`의 `blocklistProfile`(`custom`
-포함 4종) · `blocklist-extend.txt`/`blocklist-custom.txt` 파일 · 권한 모드와 무관한 ask
+**훅을 켜면 복원되는 것**: strict 기본값 · `.sapkit/config.json`의 `blocklistProfile`(`custom`·`off`
+포함 5종) · `blocklist-extend.txt`/`blocklist-custom.txt` 파일 · 권한 모드와 무관한 ask
 확인창. 위 표의 항목들은 훅 없이도 이미 작동하는 바닥선이고, 이 문단의 항목들은 **훅을
 켠 경우에만** 추가로 적용된다.
 

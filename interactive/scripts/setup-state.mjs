@@ -76,6 +76,55 @@ const CONFIG_KEYS = [
 ];
 const TOOL_SURFACE_VALUES = ['readonly', 'development'];
 
+// 행 데이터 조회 방식 (D-184). 셋업의 질문 하나 「민감 테이블은 매번 승인 / 전부 바로 조회」가
+// 쓰는 값은 `MCP_BLOCKLIST_PROFILE` 한 줄이다 — 서버가 읽고, 훅 둘도 같은 줄을 읽는다.
+// 서버가 아는 값은 넷뿐이고 모르는 값은 조용히 standard가 되므로(엔진 blocklist.ts), 여기서
+// 미리 거부한다. `custom`은 훅의 config.json 전용 값이라 특히 헷갈린다(2026-12-20 실제로
+// 프로파일 하나가 이 값 때문에 「전부 조회」로 열리지 않았다).
+const SERVER_BLOCKLIST_VALUES = ['minimal', 'standard', 'strict', 'off'];
+const HOOK_BLOCKLIST_VALUES = ['minimal', 'standard', 'strict', 'custom', 'off'];
+const OPEN_READ_TIERS = ['DEV', 'QA'];
+
+function rowAccessErrors(env) {
+  const raw = env.MCP_BLOCKLIST_PROFILE;
+  if (typeof raw !== 'string' || raw.trim() === '') return [];
+  const value = raw.trim().toLowerCase();
+  if (SERVER_BLOCKLIST_VALUES.includes(value)) return [];
+  const hint = value === 'custom' ? ' — custom은 훅(config.json blocklistProfile) 전용이다. 서버에서 「전부 조회」는 off다.' : '';
+  return [`profile.env.MCP_BLOCKLIST_PROFILE 는 ${SERVER_BLOCKLIST_VALUES.join(' | ')} 중 하나여야 한다${hint}`];
+}
+
+// sap.env 본문을 **서버처럼** 읽어 키마다 값 목록을 낸다(sapkit-engine src/profile/envFile.ts —
+// `export ` 접두 · 따옴표 한 쌍 · 같은 키는 마지막이 이긴다). 이 파일의 parseEnvLines(첫 줄 ·
+// `export` 모름)와 다르다: 판정은 서버가 실제로 무엇을 읽을지로 한다.
+function serverEnvValues(text) {
+  const out = new Map();
+  for (const rawLine of (text ?? '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq < 0) continue;
+    let key = line.slice(0, eq).trim();
+    if (key.startsWith('export ')) key = key.slice('export '.length).trim();
+    if (!key) continue;
+    let value = line.slice(eq + 1).trim();
+    if (value.length >= 2 && (value[0] === '"' || value[0] === "'") && value.endsWith(value[0])) value = value.slice(1, -1).trim();
+    if (!out.has(key)) out.set(key, []);
+    out.get(key).push(value.toUpperCase());
+  }
+  return out;
+}
+
+// 쓰고 난 **결과 파일**이 「전부 바로 조회」로 열리는가: 서버가 읽을 MCP_BLOCKLIST_PROFILE(마지막 줄)이
+// OFF이고 SAP_TIER 줄이 하나 이상이며 **전부** DEV/QA. 서버는 tier를 보지 않으므로(engine-backlog §2-f)
+// 운영 프로파일에 off가 들어가는 길은 여기서 막는다 — 입력의 tier가 아니라 파일의 tier를 본다
+// (기존 값은 덮어쓰지 않으므로, 입력이 DEV라고 해도 파일에는 PRD가 남을 수 있다).
+function openReadsTier(text) {
+  const values = serverEnvValues(text);
+  const tiers = values.get('SAP_TIER') ?? [];
+  return { tiers, lowTier: tiers.length > 0 && tiers.every((t) => OPEN_READ_TIERS.includes(t)), off: (values.get('MCP_BLOCKLIST_PROFILE') ?? []).at(-1) === 'OFF' };
+}
+
 // 입력 필드명 금칙어. 값은 검사하지 않는다(무엇이 비밀인지 알 수 없다) — 계약은
 // "schema에 비밀 필드를 두지 않는다"이고, 그 위반을 이름으로 잡는다.
 const SECRET_KEY_RE = /(pass|pwd|secret|token|credential|apikey|api[_-]?key)/i;
@@ -259,6 +308,7 @@ function validateInput(raw) {
           if (typeof v !== 'string') errors.push(`profile.env.${k} 는 문자열이어야 한다.`);
           else if (/[\r\n]/.test(v)) errors.push(`profile.env.${k} 에 줄바꿈이 있다.`);
         }
+        errors.push(...rowAccessErrors(env));
       }
     }
   }
@@ -288,6 +338,9 @@ function validateInput(raw) {
           if (config.toolSurface != null && !TOOL_SURFACE_VALUES.includes(config.toolSurface)) {
             errors.push(`project.config.toolSurface 는 ${TOOL_SURFACE_VALUES.join(' | ')} 중 하나여야 한다.`);
           }
+          if (config.blocklistProfile != null && !HOOK_BLOCKLIST_VALUES.includes(config.blocklistProfile)) {
+            errors.push(`project.config.blocklistProfile 는 ${HOOK_BLOCKLIST_VALUES.join(' | ')} 중 하나여야 한다.`);
+          }
         }
       }
     }
@@ -308,6 +361,7 @@ function computeActions(ctx, input) {
   const errors = [];
   const warnings = [];
   const restartReasons = [];
+  let profileFinal = null; // ①이 계산한 결과 sap.env — ③의 「전부 조회」 거울 검사가 쓴다
 
   // ① 홈 프로파일 sap.env
   if (input.profile) {
@@ -387,6 +441,24 @@ function computeActions(ctx, input) {
         _content: op === 'noop' ? null : content,
       });
       if (op !== 'noop') restartReasons.push('프로파일 sap.env 변경 — MCP 서버는 시작 시 프로파일을 읽는다');
+      profileFinal = { alias, text: content ?? existingText };
+      const open = openReadsTier(profileFinal.text);
+      const tierText = open.tiers.length ? open.tiers.map((t) => JSON.stringify(t)).join(', ') : '없음';
+      if (typeof env.MCP_BLOCKLIST_PROFILE === 'string' && env.MCP_BLOCKLIST_PROFILE.trim().toLowerCase() === 'off') {
+        if (!open.lowTier) {
+          errors.push(
+            `MCP_BLOCKLIST_PROFILE=off(전부 바로 조회)는 SAP_TIER가 DEV 또는 QA인 프로파일에만 쓸 수 있다 — ` +
+              `쓰고 난 ${alias} 의 sap.env에서 SAP_TIER가 ${tierText}이다` +
+              ` (기존 값은 덮어쓰지 않으므로 입력의 SAP_TIER가 아니라 파일의 값이 남는다).`,
+          );
+        }
+      } else if (open.off && !open.lowTier) {
+        // 셋업이 쓴 것이 아니라 이미 손으로 적혀 있던 것 — 거부할 일은 아니지만 말없이 지나가지 않는다.
+        warnings.push(
+          `${alias} 의 sap.env가 MCP_BLOCKLIST_PROFILE=off인데 SAP_TIER가 ${tierText}이다 — 서버는 tier와 무관하게 전부 연다. ` +
+            `「전부 바로 조회」는 DEV/QA 프로파일에만 쓴다: 이 줄을 손으로 standard로 고칠 것.`,
+        );
+      }
       if (conflicts.length) {
         warnings.push(
           `sap.env 의 기존 값이 있는 키는 덮어쓰지 않았다: ${conflicts.join(', ')} — 바꾸려면 파일을 직접 편집할 것.`,
@@ -435,6 +507,25 @@ function computeActions(ctx, input) {
       }
       eol = existingText.length ? detectEol(existingText) : '\n';
       trailingNewline = existingText.endsWith('\n') || existingText.length === 0;
+    }
+    // `blocklistProfile: "off"`은 셋업이 sap.env 줄을 **거울로** 적는 값이다(D-184). 에이전트 정책과
+    // 훅이 이 단어를 보므로, 활성 프로파일의 결과 sap.env가 실제로 off · DEV/QA일 때만 받는다.
+    if (input.project.config.blocklistProfile === 'off') {
+      const activeText = readTextOrNull(path.join(ctx.runtime.dir, 'active-profile.txt'));
+      const alias = input.project.activeProfile ?? (activeText ? activeText.trim() : null);
+      const envText = !alias
+        ? null
+        : profileFinal && profileFinal.alias === alias
+          ? profileFinal.text
+          : readTextOrNull(path.join(resolveReadProfileDir(alias).dir, 'sap.env'));
+      const { off, lowTier } = openReadsTier(envText);
+      if (!off || !lowTier) {
+        errors.push(
+          `project.config.blocklistProfile="off"는 활성 프로파일${alias ? ` ${alias}` : '(없음)'}의 sap.env가 ` +
+            `MCP_BLOCKLIST_PROFILE=off이고 SAP_TIER가 DEV 또는 QA일 때만 적는다 — 지금은 ` +
+            `${!envText ? 'sap.env를 찾지 못했다' : !off ? '서버 줄이 off가 아니다' : 'SAP_TIER가 DEV/QA가 아니다'}.`,
+        );
+      }
     }
     if (existing !== null) {
       const want = input.project.config;

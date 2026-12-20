@@ -14,6 +14,7 @@ Every section file carries a tier tag (`<!-- tier: minimal | standard | strict -
 - `standard` — everything in minimal **+** Protected Business Data (the transactional tables)
 - `strict` — everything in standard **+** Audit/Security Logs, Workflow/Communication (the recommended default)
 - `custom` — the built-in entries are ignored; only `.sapkit/blocklist-custom.txt` applies
+- `off` — open reads, chosen at setup as "read everything without asking" (D-184): nothing from this list applies. Written as `MCP_BLOCKLIST_PROFILE=off` in the profile's `sap.env` (the server's switch, which the hooks also follow) and mirrored here. Honored only on DEV/QA profiles. See the exception in [data-extraction-policy.md](data-extraction-policy.md).
 
 Whichever profile is active, `.sapkit/blocklist-extend.txt` (one table name or pattern per line) also takes effect when that file exists.
 

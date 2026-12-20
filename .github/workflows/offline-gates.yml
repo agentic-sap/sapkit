@@ -90,9 +90,9 @@ jobs:
       # 이 러너가 훅을 자식 프로세스로 띄워 stdin에 PreToolUse JSON을 넣고 stdout
       # 판정을 단언한다 — 훅 재저작의 회귀 기준으로 채록한 74케이스다(D-089 ⓔ).
       # 2026-11-29 D-179가 `wideReadGuard` 스위치 19케이스를 더해 93케이스였고,
-      # 2026-12-20 D-183이 고객 네임스페이스(Z/Y) 9케이스를 더해 102케이스다.
+      # 2026-12-20 D-183이 고객 네임스페이스(Z/Y) 9케이스를, D-184가 전부 조회 21케이스를 더해 123케이스다.
       # 임시 fixture만 쓰므로 오프라인이고 머신 상태에 의존하지 않는다.
-      - name: 훅 판정 채록 (fail-closed 2종 · fail-open 1종 · advisory 1종 · 102케이스)
+      - name: 훅 판정 채록 (fail-closed 2종 · fail-open 1종 · advisory 1종 · 123케이스)
         run: node interactive/scripts/test-hook-decisions.mjs
 
       # ── setup·패키징 결정론 (설계 §8-2 · §6 방식 ④ — 2026-08-02) ─────────────

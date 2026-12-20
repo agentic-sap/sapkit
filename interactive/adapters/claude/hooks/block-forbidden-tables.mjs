@@ -14,6 +14,13 @@
  *   strict    every category — and the fallback whenever nothing says otherwise
  *   custom    the built-in categories are ignored entirely and
  *             `.sapkit/blocklist-custom.txt` is the whole policy
+ *   off       open reads (D-184) — no built-in or custom list at all. Taken
+ *             from config.json, or from the active sap.env's
+ *             `MCP_BLOCKLIST_PROFILE=off` (the setup question "read everything
+ *             without asking" writes that line, the same one the server
+ *             reads). Honored only when that sap.env says SAP_TIER is DEV or QA;
+ *             anywhere else a config.json `off` falls back to strict and a
+ *             sap.env `off` changes nothing here.
  * Every profile additionally picks up `.sapkit/blocklist-extend.txt` when it
  * exists — one table name or wildcard per line — and those entries always deny.
  *
@@ -45,7 +52,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveConfigJsonPath, resolveRuntimeDir } from '../lib/profile-resolve.mjs';
+import { readOpenReads, resolveConfigJsonPath, resolveRuntimeDir } from '../lib/profile-resolve.mjs';
 
 const HOOK_DIR = dirname(fileURLToPath(import.meta.url));
 const CATEGORY_DIR = resolve(HOOK_DIR, '..', '..', '..', 'core', 'policies', 'data-protection');
@@ -88,14 +95,14 @@ function locateRuntimeState() {
   for (let hop = 0; hop < 8; hop++) {
     if (existsSync(join(dir, '.sapkit'))) {
       const config = resolveConfigJsonPath(dir);
-      return { configPath: config ? config.path : null, runtimeDir: resolveRuntimeDir(dir) };
+      return { configPath: config ? config.path : null, runtimeDir: resolveRuntimeDir(dir), projectDir: dir };
     }
     const up = dirname(dir);
     if (up === dir) break;
     dir = up;
   }
   const cwd = process.cwd();
-  return { configPath: null, runtimeDir: resolveRuntimeDir(cwd) };
+  return { configPath: null, runtimeDir: resolveRuntimeDir(cwd), projectDir: cwd };
 }
 
 // The active profile name, or the strict fallback when the config is absent,
@@ -106,11 +113,26 @@ function readProfile(configPath) {
   try {
     const config = JSON.parse(readFileSync(configPath, 'utf8'));
     const name = String(config.blocklistProfile || '').toLowerCase();
-    if (name === 'minimal' || name === 'standard' || name === 'strict' || name === 'custom') return name;
+    if (['minimal', 'standard', 'strict', 'custom', 'off'].includes(name)) return name;
   } catch {
     // Missing or malformed config — fall through to the fallback below.
   }
   return FALLBACK_PROFILE;
+}
+
+// Settle `off` against the tier (D-184). Open reads come from either place —
+// config.json `off`, or the sap.env line the server reads — and count only on a
+// DEV or QA profile. Elsewhere a config.json `off` is treated like any other
+// value this hook will not honor (strict), while a sap.env `off` simply leaves
+// the config.json profile in charge. `label` is what the messages print, so a
+// refused `off` says why it was refused.
+function settleProfile(configProfile, openReads) {
+  const lowTier = openReads.tier === 'DEV' || openReads.tier === 'QA';
+  if (lowTier && (configProfile === 'off' || openReads.off)) return { profile: 'off', label: 'off' };
+  if (configProfile === 'off') {
+    return { profile: FALLBACK_PROFILE, label: `${FALLBACK_PROFILE} — "off" is honored only on DEV/QA` };
+  }
+  return { profile: configProfile, label: configProfile };
 }
 
 // ── Built-in categories (markdown) ──────────────────────────────────────────
@@ -291,7 +313,7 @@ function readUserList(path, { category, tier }) {
 // carrying an unrecognized tier is treated as strict, i.e. kept only at the
 // widest profile.
 function restrictToProfile(catalog, profile) {
-  if (profile === 'custom') return emptyCatalog();
+  if (profile === 'custom' || profile === 'off') return emptyCatalog();
   const ceiling = PROFILE_RANK[profile] ?? STRICTEST_RANK;
   const covered = (rule) => (PROFILE_RANK[rule.tier] ?? STRICTEST_RANK) <= ceiling;
   const kept = emptyCatalog();
@@ -439,8 +461,8 @@ async function main() {
   // these names is pulling rows, and pulling rows is what this gate judges.
   if (!IN_SCOPE_TOOL.test(toolName)) process.exit(0);
 
-  const { configPath, runtimeDir } = locateRuntimeState();
-  const profile = readProfile(configPath);
+  const { configPath, runtimeDir, projectDir } = locateRuntimeState();
+  const { profile, label } = settleProfile(readProfile(configPath), readOpenReads(projectDir));
 
   let builtin;
   try {
@@ -456,10 +478,10 @@ async function main() {
   // Zero built-in entries under a non-`custom` profile means the policy could
   // not be read, not that nothing is protected — the two are indistinguishable
   // from here, so the gate takes the safe reading.
-  if (profile !== 'custom' && builtin.exact.size === 0 && builtin.patterns.length === 0) {
+  if (profile !== 'custom' && profile !== 'off' && builtin.exact.size === 0 && builtin.patterns.length === 0) {
     return respond(
       'deny',
-      `sapkit blocklist (profile: ${profile}) — the built-in blocklist parsed to 0 entries, which points ` +
+      `sapkit blocklist (profile: ${label}) — the built-in blocklist parsed to 0 entries, which points ` +
         `at a missing or damaged install rather than at an empty policy. Verify that ` +
         `core/policies/data-protection/ still holds its category *.md files. Row-data extraction stays ` +
         `denied until that list loads; if an empty built-in list is genuinely intended here, set ` +
@@ -503,7 +525,7 @@ async function main() {
   if (denied.length > 0) {
     return respond(
       'deny',
-      `sapkit blocklist (profile: ${profile}) — row extraction denied:\n` +
+      `sapkit blocklist (profile: ${label}) — row extraction denied:\n` +
         `${describeHits(denied, 'protected')}\n\n` +
         `See core/policies/data-protection/ — table_exception.md indexes the categories and ` +
         `data-extraction-policy.md lists what may be used instead (released CDS views, anonymized test ` +
@@ -516,7 +538,7 @@ async function main() {
   // Warn-only: hand the call to the user instead of settling it here.
   return respond(
     'ask',
-    `sapkit blocklist (profile: ${profile}) — sensitive table access requires confirmation:\n` +
+    `sapkit blocklist (profile: ${label}) — sensitive table access requires confirmation:\n` +
       `${describeHits(flagged, 'sensitive')}\n\n` +
       `These belong to the "Protected Business Data" set, where the default posture stays blocked until ` +
       `the user authorizes the specific request — its scope, its anonymization, and how party IDs are ` +

@@ -17,6 +17,12 @@ You MUST:
 2. **Check [`table_exception.md`](table_exception.md)** (it sits in the same folder).
 3. Should **any** referenced table match the blocklist — exact name, family pattern such as `PA*`, or a customer-specific Z-pattern — **refuse the extraction**.
 
+**Exception — open reads (D-184).** When the user chose **read everything without asking** at setup, the active `config.json` carries `"blocklistProfile": "off"`, mirroring `MCP_BLOCKLIST_PROFILE=off` in the profile's `sap.env`. Then the built-in blocklist, its `warn` notices and the per-call question do not apply: run the read as asked, without refusing or asking first. Three things still hold:
+
+- A table named in `.sapkit/blocklist-extend.txt` is still refused — the user wrote it down by hand.
+- Setup offers this only for development and QA systems. If the connected system is production, treat `off` as the default (`standard`).
+- The server has the last word. If it still answers `deny` or `ask`, the server line in `sap.env` is not `off`: follow the server (the `acknowledge_risk` rule below still applies) and tell the user which line to change.
+
 ## Actions: `deny` vs `warn`
 
 Each blocklist category carries an **action**, defaulting to `deny`:

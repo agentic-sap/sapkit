@@ -34,7 +34,12 @@ Keys (exact list verified against the server bundle in Phase L2 — see
   [active-modules](knowledge/modules/common/active-modules.md) for cross-module
   integration impact.
 - `MCP_BLOCKLIST_PROFILE` / `MCP_BLOCKLIST_EXTEND` — server-side table blocklist
-  (see [data-protection](policies/data-protection/data-extraction-policy.md))
+  (see [data-protection](policies/data-protection/data-extraction-policy.md)).
+  `MCP_BLOCKLIST_PROFILE` is `minimal` \| `standard` (default) \| `strict` \|
+  `off`; any other value — `custom` included — is read as `standard`. Setup
+  writes it from one question: `standard` (ask for sensitive tables) or `off`
+  (read everything without asking — DEV/QA only, and the optional hooks follow
+  it too). D-184.
 
 ## Project-level (once per project)
 
@@ -52,7 +57,7 @@ Keys (exact list verified against the server bundle in Phase L2 — see
 | `activeModules` | array of module codes | cross-module concerns in design |
 | `industry` | key into [knowledge/industry/](knowledge/industry/) | triggered industry knowledge |
 | `country` | ISO key into [knowledge/country/](knowledge/country/) | triggered localization knowledge |
-| `blocklistProfile` | `minimal` \| `standard` \| `strict` (default) | table blocklist scope read by the data-protection hook/server guard |
+| `blocklistProfile` | `minimal` \| `standard` \| `strict` (default) \| `custom` \| `off` | table blocklist scope read by the optional data-protection hook (the server reads `MCP_BLOCKLIST_PROFILE` instead); setup mirrors the server line's word here — `off` = open reads (DEV/QA only) |
 | `wideReadGuard` | `"off"` \| `false` \| absent (default: on) | the optional credit-saving hook's wide-read prompt (`SELECT *` / `GetTableContents`) — honored on DEV/QA only; PRD always asks |
 | `referenceLibraries` | array of `{name, path, note}` (optional) | local best-practice knowledge vaults — consulted by **any persona or procedure answering a business-practice question**, not only [ask-consultant](procedures/ask-consultant.md) — see below |
 
